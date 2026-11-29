@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const APPV = "a8dac31b92";
+const APPV = "9f3ec460ae";
 /* ---------- tiny DOM helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 function h(tag, props, ...kids){
@@ -573,6 +573,16 @@ const SCHOOL_PACKS = [
     ['running', 'Moving very quickly on your feet.', 'The dog came running when it heard its name.'],
     ['stopping', 'Coming to a halt, or making something end.', 'The bus was stopping at every lamp post.'],
     ['swimming', 'Moving through water using your arms and legs.', 'We go swimming at the leisure centre on Sundays.']] },
+  { d:'2026-11-29', rows:[
+    ['beginner', 'Someone who is just starting to learn something.', 'As a beginner, she practised the easy songs on the piano first.'],
+    ['cancelled', 'Called off, so something that was planned does not happen.', 'The match was cancelled because of the snow.'],
+    ['gardener', 'A person who looks after a garden or grows plants.', 'The gardener planted tulips along the path.'],
+    ['jumped', 'Pushed up into the air with your legs.', 'The cat jumped onto the windowsill.'],
+    ['limited', 'Only a small amount, or kept within a certain number.', 'There were only a limited number of tickets left.'],
+    ['regretted', 'Felt sorry about something you did and wished you had not done it.', 'He regretted eating the whole bag of sweets.'],
+    ['swimmer', 'A person who swims.', 'My sister is a strong swimmer and can do ten lengths.'],
+    ['travelled', 'Went from one place to another, often a long way.', 'We travelled to Scotland by train.'],
+    ['visited', 'Went to see a person or a place.', 'We visited Grandma on Sunday afternoon.']] },
 ];
 /* the Rabbit's words: every word from the school lists. They are their own challenge (Stop the Rabbit), separate from the words for Leader */
 const RABBIT_KEYS = new Set(SCHOOL_PACKS.flatMap(pk => pk.rows.map(r => norm(r[0]))));
@@ -3050,7 +3060,11 @@ STORIES.push({ t:'Sports Day at the Cliff', w:['beginning','equipped','jumping',
   'First came the running race. The Mirror kept stopping to check his reflection, and a crab beat him. Then came the jumping. Cuffin jumped over a puddle. The Mirror jumped into it.',
   'Last was the swimming race. Cuffin preferred a calm, steady paddle and won easily. The Rabbit watched from behind a rock, muttering. "Rabbits can’t swim," said Giles. "That is why he is not invited."'] });
 STORY_Q['Sports Day at the Cliff'] = [['What happened when Giles blew his whistle?', 'His hat flew off', 'He fell over', 'A seagull stole it', 'Nothing at all'], ['Why did the Mirror bring three mirrors?', 'To watch himself win', 'To dazzle Cuffin', 'To signal for help', 'To sell them'], ['Who beat the Mirror in the running race?', 'A crab', 'Cuffin', 'The Rabbit', 'Giles'], ['Why wasn’t the Rabbit invited?', 'Rabbits can’t swim', 'He was too fast', 'He was asleep', 'He was busy gardening']];
-
+STORIES.push({ t:'The Great Puffin Holiday', w:['travelled','visited','beginner','swimmer','gardener','cancelled','regretted','limited','jumped'], p:[
+  'Last summer, Cuffin travelled all the way to Iceland and visited his cousin. His cousin was a keen gardener and grew the only carrots on the whole island. Cuffin kept that quiet. He did not want the Rabbit finding out.',
+  'The Mirror came too. He said he was an expert swimmer, but he was really a beginner. He jumped into the sea, swallowed a wave and had to be fished out by a seal. Snacks on the boat were limited, so the Mirror ate everyone’s sandwiches.',
+  'He soon regretted it. The boat trip home was bumpy, and the Mirror turned slightly green. When the next holiday was planned, Giles cancelled the Mirror’s ticket. "Postcards only," he said.'] });
+STORY_Q['The Great Puffin Holiday'] = [['Where did Cuffin travel to?', 'Iceland', 'Spain', 'Scotland', 'The North Pole'], ['What did Cuffin’s cousin grow?', 'Carrots', 'Fish', 'Roses', 'Seaweed'], ['Who fished the Mirror out of the sea?', 'A seal', 'Cuffin', 'Giles', 'A crab'], ['What happened to the Mirror’s next ticket?', 'Giles cancelled it', 'He lost it', 'He sold it', 'The Rabbit ate it']];
 /* ---------- "How do you say it?": the right way (the phone's own British voice) against silly wrong ways ----------
    Each wrong version: [what the voice says, how it is written on screen, Cuffin's joke]. Words not listed get wrong versions made automatically. */
 const PRON = {
@@ -3323,6 +3337,15 @@ const PRON = {
   running:[['raining', 'RAINING', 'Raining? Get a brolly. Wrong.'], ['rhino king', 'RHINO-king', 'A rhino king? Big crown. Wrong.']],
   stopping:[['shopping', 'SHOPPING', 'Shopping? Not now. Wrong.'], ['stop a pig', 'STOP-a-PIG', 'Stop that pig! Wrong.']],
   swimming:[['swinging', 'SWINGING', 'Swinging? On a swing. Wrong.'], ['sweet mint', 'SWEET-mint', 'A sweet mint? Fresh. Wrong.']],
+  beginner:[['bacon dinner', 'BACON-dinner', 'Bacon for dinner? Yum. Wrong.'], ['pigeon ear', 'PIGEON-ear', 'A pigeon’s ear? Tiny. Wrong.']],
+  cancelled:[['camel sled', 'CAMEL-sled', 'A camel on a sled? Snowy desert. Wrong.'], ['candyfloss', 'CANDYFLOSS', 'Candyfloss? Sticky. Wrong.']],
+  gardener:[['carton opener', 'CARTON-opener', 'A carton opener? For milk. Wrong.'], ['guard a dinner', 'GUARD-a-DINNER', 'Guarding dinner? Good dog. Wrong.']],
+  jumped:[['jumbo', 'JUMBO', 'Jumbo? An elephant. Wrong.'], ['jam pot', 'JAM-pot', 'A jam pot? Sticky. Wrong.']],
+  limited:[['limpet', 'LIMPET', 'A limpet? It sticks to rocks. Wrong.'], ['lemonade', 'LEMONADE', 'Lemonade? Fizzy. Wrong.']],
+  regretted:[['rhubarb tart', 'RHUBARB-tart', 'Rhubarb tart? Pudding. Wrong.'], ['red carpet', 'RED-carpet', 'A red carpet? Fancy. Wrong.']],
+  swimmer:[['sweet mirror', 'SWEET-mirror', 'A sweet mirror? The Mirror would love that. Wrong.'], ['swan mower', 'SWAN-mower', 'A swan mowing the lawn? Odd. Wrong.']],
+  travelled:[['trifle', 'TRIFLE', 'Trifle? Wobbly pudding. Wrong.'], ['tractor shed', 'TRACTOR-shed', 'A shed for tractors? Wrong.']],
+  visited:[['fish and chips', 'FISH-and-CHIPS', 'Fish and chips? Cuffin approves. Wrong.'], ['wizard hat', 'WIZARD-hat', 'A wizard hat? Magic. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){

@@ -31,4 +31,14 @@ const SCHOOL_PACKS = [
     ['running', 'Moving very quickly on your feet.', 'The dog came running when it heard its name.'],
     ['stopping', 'Coming to a halt, or making something end.', 'The bus was stopping at every lamp post.'],
     ['swimming', 'Moving through water using your arms and legs.', 'We go swimming at the leisure centre on Sundays.']] },
+  { d:'2026-11-29', rows:[
+    ['beginner', 'Someone who is just starting to learn something.', 'As a beginner, she practised the easy songs on the piano first.'],
+    ['cancelled', 'Called off, so something that was planned does not happen.', 'The match was cancelled because of the snow.'],
+    ['gardener', 'A person who looks after a garden or grows plants.', 'The gardener planted tulips along the path.'],
+    ['jumped', 'Pushed up into the air with your legs.', 'The cat jumped onto the windowsill.'],
+    ['limited', 'Only a small amount, or kept within a certain number.', 'There were only a limited number of tickets left.'],
+    ['regretted', 'Felt sorry about something you did and wished you had not done it.', 'He regretted eating the whole bag of sweets.'],
+    ['swimmer', 'A person who swims.', 'My sister is a strong swimmer and can do ten lengths.'],
+    ['travelled', 'Went from one place to another, often a long way.', 'We travelled to Scotland by train.'],
+    ['visited', 'Went to see a person or a place.', 'We visited Grandma on Sunday afternoon.']] },
 ];

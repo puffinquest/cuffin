@@ -1,5 +1,14 @@
 // 4pm nudge: for each family, if Aaron hasn't played today (UK time), send one reminder to every device that turned reminders on.
 import admin from 'firebase-admin';
+import { readFileSync } from 'node:fs';
+/* Rabbit words (the weekly school lists) don't count for prizes, just as in the game: read them from the game's source */
+let RABBIT = null;
+try {
+  const src = readFileSync(new URL('../src/js/06-school-lists.js', import.meta.url), 'utf8');
+  RABBIT = new Set([...src.matchAll(/\[\s*'([^']+)',\s*'/g)].map(m => m[1].toLowerCase().trim()));
+  if (RABBIT.size < 5) RABBIT = null;
+} catch (e) { RABBIT = null; }
+console.log('Rabbit words (not counted for prizes):', RABBIT ? RABBIT.size : 'COULD NOT READ');
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.SA)) });
 const db = admin.firestore(), fcm = admin.messaging();
 const force = process.env.FORCE === '1';
@@ -11,10 +20,19 @@ console.log('UK time', today, hour + ':xx', force ? '(forced test)' : '');
 async function prizeNotes(){
   const fams = await db.collection('families').listDocuments();
   for (const fam of fams) {
-    let S = {};
-    try { S = JSON.parse((await fam.collection('state').doc('progress').get()).data().s || '{}'); } catch (e) { continue; }
-    const name = S.name || 'Aaron', m = Object.values(S.prog || {}).filter(r => r && r.m && !r.wob).length;
-    const ref = fam.collection('state').doc('prizenotes'), done = ((await ref.get()).data() || {}).sent || [];
+    let S = {}, gameCount = null;
+    try { const d = (await fam.collection('state').doc('progress').get()).data(); S = JSON.parse(d.s || '{}'); if (typeof d.words === 'number') gameCount = d.words; } catch (e) { continue; }
+    if (!RABBIT){ console.log('prize check skipped: could not read the Rabbit word list'); return; }   // never risk a wrong prize alert
+    const counted = Object.entries(S.prog || {}).filter(([k, r]) => r && r.m && !r.wob && !RABBIT.has(k)).length;   // Leader words only, like the game
+    const name = S.name || 'Aaron', m = gameCount == null ? counted : Math.min(counted, gameCount);   // the game saves its own Leader count too: never go above it
+    const ref = fam.collection('state').doc('prizenotes'), pn = (await ref.get()).data() || {};
+    let done = pn.sent || [];
+    if (!pn.leaderOnly) {   // one-off clean-up: forget alerts sent too early when Rabbit words were wrongly counted, so they go again at the right time
+      const kept = done.filter(k => +String(k).split('|')[0] <= m);
+      await ref.set({ sent:kept, leaderOnly:true });
+      if (kept.length !== done.length) console.log(fam.id.slice(0, 4) + '…: cleared early prize alerts', JSON.stringify(done.filter(k => !kept.includes(k))));
+      done = kept;
+    }
     const fresh = (S.prizes || []).filter(p => m >= p.at && !p.given && !done.includes(p.at + '|' + (p.text || '')));
     if (!fresh.length) continue;
     const toks = (await fam.collection('tokens').get()).docs.filter(t => t.data().grownup && t.data().t);
@@ -27,7 +45,7 @@ async function prizeNotes(){
       done.push(p.at + '|' + (p.text || ''));
       console.log(fam.id.slice(0, 4) + '…: prize note', JSON.stringify(body));
     }
-    await ref.set({ sent:done });
+    await ref.set({ sent:done, leaderOnly:true });
   }
 }
 if (process.env.MODE === 'prizes' || !process.env.MODE || process.env.MODE === 'reminder') { try { await prizeNotes(); } catch (e) { console.log('prize check failed', e.message); } }

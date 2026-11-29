@@ -10,6 +10,7 @@ git pull
 # edit files in src/
 python3 tools/build.py          # builds app.js / index.html / sw.js with a new version stamp
 python3 tests/run_tests.py      # must say "0 failed"
+bash tests/remind/run_remind_tests.sh   # prize alerts (fake data); run if scripts/remind.mjs or the school lists change
 python3 tools/build.py --check  # confirms the built files match src/
 git add -A && git commit && git push
 ```
@@ -53,7 +54,7 @@ For big changes, also have an independent agent test the game before reporting i
 ## Rules that matter
 
 - **Everything in this repo is public**, docs and tests included, because GitHub Pages serves it.
-- **Phone reminders and prize notifications** come from `.github/workflows/reminder.yml`, which runs `scripts/remind.mjs` hourly (4pm reminder, Sunday report, prize alerts). It uses the `FIREBASE_SERVICE_ACCOUNT` secret and touches real family data, so never run it locally.
+- **Phone reminders and prize notifications** come from `.github/workflows/reminder.yml`, which runs `scripts/remind.mjs` hourly (4pm reminder, Sunday report, prize alerts). It uses the `FIREBASE_SERVICE_ACCOUNT` secret and touches real family data, so never run it locally; test it with `tests/remind/run_remind_tests.sh`, which uses fake data. Prize alerts count Leader words only (it reads the Rabbit words from `06-school-lists.js`), just like the game.
 - **Aaron's progress lives in Firebase, never in this repo.** Never put the family code (PUFFIN-…) in the source; `build.py` refuses to build if one appears.
 - **The 242 Leader words** (58 bank words + 184 cards) drive mastery, ranks, prizes and the Mirror race. School-list words are Rabbit words: Stop the Rabbit only, paying carrots, not fish.
 - **Tests never touch real data.** `tests/run_tests.py` blocks all Firebase/Google requests and plays a copy of the game.

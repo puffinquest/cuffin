@@ -270,6 +270,15 @@ const PRON = {
   running:[['raining', 'RAINING', 'Raining? Get a brolly. Wrong.'], ['rhino king', 'RHINO-king', 'A rhino king? Big crown. Wrong.']],
   stopping:[['shopping', 'SHOPPING', 'Shopping? Not now. Wrong.'], ['stop a pig', 'STOP-a-PIG', 'Stop that pig! Wrong.']],
   swimming:[['swinging', 'SWINGING', 'Swinging? On a swing. Wrong.'], ['sweet mint', 'SWEET-mint', 'A sweet mint? Fresh. Wrong.']],
+  beginner:[['bacon dinner', 'BACON-dinner', 'Bacon for dinner? Yum. Wrong.'], ['pigeon ear', 'PIGEON-ear', 'A pigeon’s ear? Tiny. Wrong.']],
+  cancelled:[['camel sled', 'CAMEL-sled', 'A camel on a sled? Snowy desert. Wrong.'], ['candyfloss', 'CANDYFLOSS', 'Candyfloss? Sticky. Wrong.']],
+  gardener:[['carton opener', 'CARTON-opener', 'A carton opener? For milk. Wrong.'], ['guard a dinner', 'GUARD-a-DINNER', 'Guarding dinner? Good dog. Wrong.']],
+  jumped:[['jumbo', 'JUMBO', 'Jumbo? An elephant. Wrong.'], ['jam pot', 'JAM-pot', 'A jam pot? Sticky. Wrong.']],
+  limited:[['limpet', 'LIMPET', 'A limpet? It sticks to rocks. Wrong.'], ['lemonade', 'LEMONADE', 'Lemonade? Fizzy. Wrong.']],
+  regretted:[['rhubarb tart', 'RHUBARB-tart', 'Rhubarb tart? Pudding. Wrong.'], ['red carpet', 'RED-carpet', 'A red carpet? Fancy. Wrong.']],
+  swimmer:[['sweet mirror', 'SWEET-mirror', 'A sweet mirror? The Mirror would love that. Wrong.'], ['swan mower', 'SWAN-mower', 'A swan mowing the lawn? Odd. Wrong.']],
+  travelled:[['trifle', 'TRIFLE', 'Trifle? Wobbly pudding. Wrong.'], ['tractor shed', 'TRACTOR-shed', 'A shed for tractors? Wrong.']],
+  visited:[['fish and chips', 'FISH-and-CHIPS', 'Fish and chips? Cuffin approves. Wrong.'], ['wizard hat', 'WIZARD-hat', 'A wizard hat? Magic. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){
