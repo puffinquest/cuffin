@@ -192,6 +192,10 @@ def run(browser, url):
     check('every Rabbit word has a meaning and a sentence', ev(pg, 'rabbitItems().every(x => x.m && x.s)'))
     pg.reload(); pg.wait_for_timeout(2500)
     check('reloading adds no duplicates', ev(pg, 'rabbitItems().length') == packs)
+    # a device that already picked up a list must still get words added to that list later
+    ev(pg, "(() => { const w = norm(SCHOOL_PACKS[SCHOOL_PACKS.length - 1].rows.slice(-1)[0][0]); S.words = S.words.filter(x => norm(x.w) !== w); localStorage.setItem(KEY, JSON.stringify(S)); return 1; })()")
+    pg.reload(); pg.wait_for_timeout(2500)
+    check('words added to a list later still reach devices that already had it', ev(pg, 'rabbitItems().length') == packs, ev(pg, 'rabbitItems().length'))
     check('every word has 2 pronunciation options', ev(pg, 'allItems().every(x => { const p = PRON[norm(x.w)]; return p && p.length === 2 && p[0][0] !== p[1][0]; })'),
           ev(pg, 'allItems().filter(x => { const p = PRON[norm(x.w)]; return !(p && p.length === 2); }).map(x => x.w).join(",")'))
     check('every story has 4 story questions', ev(pg, 'STORIES.every(s => (STORY_Q[s.t] || []).length === 4)'))

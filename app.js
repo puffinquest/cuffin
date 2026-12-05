@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const APPV = "ca317345c1";
+const APPV = "06a21cd349";
 /* ---------- tiny DOM helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 function h(tag, props, ...kids){
@@ -592,7 +592,13 @@ const SCHOOL_PACKS = [
     ['glamorous', 'Very stylish, exciting and attractive, like a film star.', 'The actress wore a glamorous sparkly dress.'],
     ['humorous', 'Funny; making people laugh.', 'Grandad told a humorous story about his dog.'],
     ['infectious', 'Easily spread from one person to another, like a cold, or even a laugh.', 'Her giggle was so infectious that the whole class started laughing.'],
-    ['sensation', 'A feeling in your body, or something that causes great excitement.', 'The new roller coaster was a sensation at the theme park.']] },
+    ['sensation', 'A feeling in your body, or something that causes great excitement.', 'The new roller coaster was a sensation at the theme park.'],
+    ['astonished', 'Very surprised and amazed.', 'We were astonished when the magician pulled a rabbit out of his hat.'],
+    ['emerge', 'To come out from somewhere, or come into view.', 'A butterfly will emerge from the cocoon in spring.'],
+    ['exhausting', 'Making you feel extremely tired.', 'The long walk up the mountain was exhausting.'],
+    ['extraordinary', 'Very unusual or special; much more than ordinary.', 'She has an extraordinary memory for numbers.'],
+    ['fortunately', 'Luckily; by good luck.', 'Fortunately, we found the lost keys under the sofa.'],
+    ['grand', 'Very big, impressive and splendid.', 'The king lived in a grand palace with a hundred rooms.']] },
 ];
 /* the Rabbit's words: every word from the school lists. They are their own challenge (Stop the Rabbit), separate from the words for Leader */
 const RABBIT_KEYS = new Set(SCHOOL_PACKS.flatMap(pk => pk.rows.map(r => norm(r[0]))));
@@ -601,7 +607,14 @@ const isRabbitWord = x => isRabbitItem(x);   // any word the Rabbit sneaked in
 function applySchoolPacks(o){
   o.packs = Array.isArray(o.packs) ? o.packs : [];
   for (const pk of SCHOOL_PACKS){
-    if (o.packs.includes(pk.d)) continue;
+    if (o.packs.includes(pk.d)){   // already added: still pick up any words added to this list later
+      for (const [w, m, s] of pk.rows){
+        const k = norm(w);
+        if (!o.words.some(x => norm(x.w) === k)) o.words.push({ w, m, s });
+        if (o.school && o.school.d === pk.d && Array.isArray(o.school.list) && !o.school.list.includes(k)) o.school.list.push(k);
+      }
+      continue;
+    }
     const keys = [];
     for (const [w, m, s] of pk.rows){
       const k = norm(w), ex = o.words.find(x => norm(x.w) === k);
@@ -3370,6 +3383,12 @@ const PRON = {
   humorous:[['hippo bus', 'HIPPO-bus', 'A hippo bus? Big seats. Wrong.'], ['honey mouse', 'HONEY-mouse', 'A honey mouse? Sticky. Wrong.']],
   infectious:[['inky fish', 'INKY-fish', 'An inky fish? A squid! Wrong.'], ['in pyjamas', 'in-PYJAMAS', 'In pyjamas? Bedtime. Wrong.']],
   sensation:[['sandwich', 'SANDWICH', 'A sandwich? Lunch. Wrong.'], ['sea lion', 'SEA-lion', 'A sea lion? Arf arf. Wrong.']],
+  astonished:[['a sausage', 'a-SAUSAGE', 'A sausage? Sizzle. Wrong.'], ['a donkey sneezed', 'a-DONKEY-sneezed', 'Bless you, donkey. Wrong.']],
+  emerge:[['a marshmallow', 'a-MARSHMALLOW', 'A marshmallow? Squishy. Wrong.'], ['enormous', 'ENORMOUS', 'Enormous? Very big. Wrong.']],
+  exhausting:[['a hot dog', 'a-HOT-dog', 'A hot dog? With mustard? Wrong.'], ['extra frosting', 'EXTRA-frosting', 'Extra icing? Yum. Wrong.']],
+  extraordinary:[['extra cranberry', 'EXTRA-cranberry', 'Extra cranberries? Sour. Wrong.'], ['ostrich dinner', 'OSTRICH-dinner', 'Dinner with an ostrich? Odd. Wrong.']],
+  fortunately:[['fork and spoon', 'FORK-and-SPOON', 'A fork and spoon? Dinner time. Wrong.'], ['for two jellies', 'for-TWO-jellies', 'Two jellies? Wobbly. Wrong.']],
+  grand:[['grin', 'GRIN', 'A grin? Big smile. Wrong.'], ['gravy', 'GRAVY', 'Gravy? Lumpy. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){

@@ -50,5 +50,11 @@ const SCHOOL_PACKS = [
     ['glamorous', 'Very stylish, exciting and attractive, like a film star.', 'The actress wore a glamorous sparkly dress.'],
     ['humorous', 'Funny; making people laugh.', 'Grandad told a humorous story about his dog.'],
     ['infectious', 'Easily spread from one person to another, like a cold, or even a laugh.', 'Her giggle was so infectious that the whole class started laughing.'],
-    ['sensation', 'A feeling in your body, or something that causes great excitement.', 'The new roller coaster was a sensation at the theme park.']] },
+    ['sensation', 'A feeling in your body, or something that causes great excitement.', 'The new roller coaster was a sensation at the theme park.'],
+    ['astonished', 'Very surprised and amazed.', 'We were astonished when the magician pulled a rabbit out of his hat.'],
+    ['emerge', 'To come out from somewhere, or come into view.', 'A butterfly will emerge from the cocoon in spring.'],
+    ['exhausting', 'Making you feel extremely tired.', 'The long walk up the mountain was exhausting.'],
+    ['extraordinary', 'Very unusual or special; much more than ordinary.', 'She has an extraordinary memory for numbers.'],
+    ['fortunately', 'Luckily; by good luck.', 'Fortunately, we found the lost keys under the sofa.'],
+    ['grand', 'Very big, impressive and splendid.', 'The king lived in a grand palace with a hundred rooms.']] },
 ];

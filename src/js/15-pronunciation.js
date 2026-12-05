@@ -288,6 +288,12 @@ const PRON = {
   humorous:[['hippo bus', 'HIPPO-bus', 'A hippo bus? Big seats. Wrong.'], ['honey mouse', 'HONEY-mouse', 'A honey mouse? Sticky. Wrong.']],
   infectious:[['inky fish', 'INKY-fish', 'An inky fish? A squid! Wrong.'], ['in pyjamas', 'in-PYJAMAS', 'In pyjamas? Bedtime. Wrong.']],
   sensation:[['sandwich', 'SANDWICH', 'A sandwich? Lunch. Wrong.'], ['sea lion', 'SEA-lion', 'A sea lion? Arf arf. Wrong.']],
+  astonished:[['a sausage', 'a-SAUSAGE', 'A sausage? Sizzle. Wrong.'], ['a donkey sneezed', 'a-DONKEY-sneezed', 'Bless you, donkey. Wrong.']],
+  emerge:[['a marshmallow', 'a-MARSHMALLOW', 'A marshmallow? Squishy. Wrong.'], ['enormous', 'ENORMOUS', 'Enormous? Very big. Wrong.']],
+  exhausting:[['a hot dog', 'a-HOT-dog', 'A hot dog? With mustard? Wrong.'], ['extra frosting', 'EXTRA-frosting', 'Extra icing? Yum. Wrong.']],
+  extraordinary:[['extra cranberry', 'EXTRA-cranberry', 'Extra cranberries? Sour. Wrong.'], ['ostrich dinner', 'OSTRICH-dinner', 'Dinner with an ostrich? Odd. Wrong.']],
+  fortunately:[['fork and spoon', 'FORK-and-SPOON', 'A fork and spoon? Dinner time. Wrong.'], ['for two jellies', 'for-TWO-jellies', 'Two jellies? Wobbly. Wrong.']],
+  grand:[['grin', 'GRIN', 'A grin? Big smile. Wrong.'], ['gravy', 'GRAVY', 'Gravy? Lumpy. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){

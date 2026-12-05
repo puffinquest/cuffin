@@ -5,7 +5,14 @@ const isRabbitWord = x => isRabbitItem(x);   // any word the Rabbit sneaked in
 function applySchoolPacks(o){
   o.packs = Array.isArray(o.packs) ? o.packs : [];
   for (const pk of SCHOOL_PACKS){
-    if (o.packs.includes(pk.d)) continue;
+    if (o.packs.includes(pk.d)){   // already added: still pick up any words added to this list later
+      for (const [w, m, s] of pk.rows){
+        const k = norm(w);
+        if (!o.words.some(x => norm(x.w) === k)) o.words.push({ w, m, s });
+        if (o.school && o.school.d === pk.d && Array.isArray(o.school.list) && !o.school.list.includes(k)) o.school.list.push(k);
+      }
+      continue;
+    }
     const keys = [];
     for (const [w, m, s] of pk.rows){
       const k = norm(w), ex = o.words.find(x => norm(x.w) === k);
