@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const APPV = "9f3ec460ae";
+const APPV = "ca317345c1";
 /* ---------- tiny DOM helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 function h(tag, props, ...kids){
@@ -583,6 +583,16 @@ const SCHOOL_PACKS = [
     ['swimmer', 'A person who swims.', 'My sister is a strong swimmer and can do ten lengths.'],
     ['travelled', 'Went from one place to another, often a long way.', 'We travelled to Scotland by train.'],
     ['visited', 'Went to see a person or a place.', 'We visited Grandma on Sunday afternoon.']] },
+  { d:'2026-12-05', rows:[
+    ['courageous', 'Very brave, even when something is scary.', 'The courageous firefighter climbed the ladder to rescue the cat.'],
+    ['creation', 'Something that has been made, or the act of making it.', 'His model castle was an amazing creation made from cardboard.'],
+    ['dangerous', 'Likely to hurt someone or cause harm.', 'It is dangerous to play near the edge of a cliff.'],
+    ['donation', 'Something you give to help others, like money or toys for a charity.', 'We made a donation of old books to the school library.'],
+    ['expectation', 'A strong feeling or belief that something will happen.', 'There was great expectation before the final match.'],
+    ['glamorous', 'Very stylish, exciting and attractive, like a film star.', 'The actress wore a glamorous sparkly dress.'],
+    ['humorous', 'Funny; making people laugh.', 'Grandad told a humorous story about his dog.'],
+    ['infectious', 'Easily spread from one person to another, like a cold, or even a laugh.', 'Her giggle was so infectious that the whole class started laughing.'],
+    ['sensation', 'A feeling in your body, or something that causes great excitement.', 'The new roller coaster was a sensation at the theme park.']] },
 ];
 /* the Rabbit's words: every word from the school lists. They are their own challenge (Stop the Rabbit), separate from the words for Leader */
 const RABBIT_KEYS = new Set(SCHOOL_PACKS.flatMap(pk => pk.rows.map(r => norm(r[0]))));
@@ -3065,6 +3075,11 @@ STORIES.push({ t:'The Great Puffin Holiday', w:['travelled','visited','beginner'
   'The Mirror came too. He said he was an expert swimmer, but he was really a beginner. He jumped into the sea, swallowed a wave and had to be fished out by a seal. Snacks on the boat were limited, so the Mirror ate everyone’s sandwiches.',
   'He soon regretted it. The boat trip home was bumpy, and the Mirror turned slightly green. When the next holiday was planned, Giles cancelled the Mirror’s ticket. "Postcards only," he said.'] });
 STORY_Q['The Great Puffin Holiday'] = [['Where did Cuffin travel to?', 'Iceland', 'Spain', 'Scotland', 'The North Pole'], ['What did Cuffin’s cousin grow?', 'Carrots', 'Fish', 'Roses', 'Seaweed'], ['Who fished the Mirror out of the sea?', 'A seal', 'Cuffin', 'Giles', 'A crab'], ['What happened to the Mirror’s next ticket?', 'Giles cancelled it', 'He lost it', 'He sold it', 'The Rabbit ate it']];
+STORIES.push({ t:'The Talent Show', w:['glamorous','humorous','courageous','sensation','expectation','creation','donation','dangerous','infectious'], p:[
+  'Giles held a talent show on the cliff, and every puffin made a donation of one fish to enter. The Mirror arrived in a glamorous gold cape. There was great expectation: he had promised "the greatest creation in puffin history".',
+  'His act was juggling sea urchins, which was very dangerous and very prickly. He dropped every single one. Cuffin went next and told a humorous story about a crab who wanted to be a ballet dancer. Giles laughed so much that his hat fell off, and the laughter was infectious.',
+  'The winner was a tiny, courageous puffin who sang a song in front of everyone, even though her knees were wobbling. She was the sensation of the night. The Mirror gave her a polite clap. Then he asked if she wanted his autograph.'] });
+STORY_Q['The Talent Show'] = [['What did each puffin give to enter?', 'One fish', 'A shell', 'A feather', 'Nothing'], ['What did the Mirror try to juggle?', 'Sea urchins', 'Fish', 'Eggs', 'Pebbles'], ['What was Cuffin’s story about?', 'A crab who wanted to be a ballet dancer', 'A seal who could sing', 'A lost hat', 'A flying fish'], ['Who won the talent show?', 'A tiny puffin who sang a song', 'The Mirror', 'Cuffin', 'Giles']];
 /* ---------- "How do you say it?": the right way (the phone's own British voice) against silly wrong ways ----------
    Each wrong version: [what the voice says, how it is written on screen, Cuffin's joke]. Words not listed get wrong versions made automatically. */
 const PRON = {
@@ -3346,6 +3361,15 @@ const PRON = {
   swimmer:[['sweet mirror', 'SWEET-mirror', 'A sweet mirror? The Mirror would love that. Wrong.'], ['swan mower', 'SWAN-mower', 'A swan mowing the lawn? Odd. Wrong.']],
   travelled:[['trifle', 'TRIFLE', 'Trifle? Wobbly pudding. Wrong.'], ['tractor shed', 'TRACTOR-shed', 'A shed for tractors? Wrong.']],
   visited:[['fish and chips', 'FISH-and-CHIPS', 'Fish and chips? Cuffin approves. Wrong.'], ['wizard hat', 'WIZARD-hat', 'A wizard hat? Magic. Wrong.']],
+  courageous:[['carrot jam', 'CARROT-jam', 'Carrot jam? The Rabbit’s favourite. Wrong.'], ['cabbage bus', 'CABBAGE-bus', 'A bus full of cabbages? Smelly. Wrong.']],
+  creation:[['cricket bat', 'CRICKET-bat', 'A cricket bat? Howzat! Wrong.'], ['crocodile', 'CROCODILE', 'A crocodile? Snap! Wrong.']],
+  dangerous:[['dinner bus', 'DINNER-bus', 'A dinner bus? Tasty ride. Wrong.'], ['doughnut ducks', 'DOUGHNUT-ducks', 'Doughnut ducks? Sweet. Wrong.']],
+  donation:[['dinosaur', 'DINOSAUR', 'A dinosaur? Roar. Wrong.'], ['doughnut', 'DOUGHNUT', 'A doughnut? Sweet. Wrong.']],
+  expectation:[['egg spectacles', 'EGG-spectacles', 'Glasses for an egg? Wrong.'], ['extra cushion', 'EXTRA-cushion', 'An extra cushion? Comfy. Wrong.']],
+  glamorous:[['glow worms', 'GLOW-worms', 'Glow worms? Shiny. Wrong.'], ['gloomy moose', 'GLOOMY-moose', 'A gloomy moose? Cheer up. Wrong.']],
+  humorous:[['hippo bus', 'HIPPO-bus', 'A hippo bus? Big seats. Wrong.'], ['honey mouse', 'HONEY-mouse', 'A honey mouse? Sticky. Wrong.']],
+  infectious:[['inky fish', 'INKY-fish', 'An inky fish? A squid! Wrong.'], ['in pyjamas', 'in-PYJAMAS', 'In pyjamas? Bedtime. Wrong.']],
+  sensation:[['sandwich', 'SANDWICH', 'A sandwich? Lunch. Wrong.'], ['sea lion', 'SEA-lion', 'A sea lion? Arf arf. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){

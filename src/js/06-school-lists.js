@@ -41,4 +41,14 @@ const SCHOOL_PACKS = [
     ['swimmer', 'A person who swims.', 'My sister is a strong swimmer and can do ten lengths.'],
     ['travelled', 'Went from one place to another, often a long way.', 'We travelled to Scotland by train.'],
     ['visited', 'Went to see a person or a place.', 'We visited Grandma on Sunday afternoon.']] },
+  { d:'2026-12-05', rows:[
+    ['courageous', 'Very brave, even when something is scary.', 'The courageous firefighter climbed the ladder to rescue the cat.'],
+    ['creation', 'Something that has been made, or the act of making it.', 'His model castle was an amazing creation made from cardboard.'],
+    ['dangerous', 'Likely to hurt someone or cause harm.', 'It is dangerous to play near the edge of a cliff.'],
+    ['donation', 'Something you give to help others, like money or toys for a charity.', 'We made a donation of old books to the school library.'],
+    ['expectation', 'A strong feeling or belief that something will happen.', 'There was great expectation before the final match.'],
+    ['glamorous', 'Very stylish, exciting and attractive, like a film star.', 'The actress wore a glamorous sparkly dress.'],
+    ['humorous', 'Funny; making people laugh.', 'Grandad told a humorous story about his dog.'],
+    ['infectious', 'Easily spread from one person to another, like a cold, or even a laugh.', 'Her giggle was so infectious that the whole class started laughing.'],
+    ['sensation', 'A feeling in your body, or something that causes great excitement.', 'The new roller coaster was a sensation at the theme park.']] },
 ];

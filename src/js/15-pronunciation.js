@@ -279,6 +279,15 @@ const PRON = {
   swimmer:[['sweet mirror', 'SWEET-mirror', 'A sweet mirror? The Mirror would love that. Wrong.'], ['swan mower', 'SWAN-mower', 'A swan mowing the lawn? Odd. Wrong.']],
   travelled:[['trifle', 'TRIFLE', 'Trifle? Wobbly pudding. Wrong.'], ['tractor shed', 'TRACTOR-shed', 'A shed for tractors? Wrong.']],
   visited:[['fish and chips', 'FISH-and-CHIPS', 'Fish and chips? Cuffin approves. Wrong.'], ['wizard hat', 'WIZARD-hat', 'A wizard hat? Magic. Wrong.']],
+  courageous:[['carrot jam', 'CARROT-jam', 'Carrot jam? The Rabbit’s favourite. Wrong.'], ['cabbage bus', 'CABBAGE-bus', 'A bus full of cabbages? Smelly. Wrong.']],
+  creation:[['cricket bat', 'CRICKET-bat', 'A cricket bat? Howzat! Wrong.'], ['crocodile', 'CROCODILE', 'A crocodile? Snap! Wrong.']],
+  dangerous:[['dinner bus', 'DINNER-bus', 'A dinner bus? Tasty ride. Wrong.'], ['doughnut ducks', 'DOUGHNUT-ducks', 'Doughnut ducks? Sweet. Wrong.']],
+  donation:[['dinosaur', 'DINOSAUR', 'A dinosaur? Roar. Wrong.'], ['doughnut', 'DOUGHNUT', 'A doughnut? Sweet. Wrong.']],
+  expectation:[['egg spectacles', 'EGG-spectacles', 'Glasses for an egg? Wrong.'], ['extra cushion', 'EXTRA-cushion', 'An extra cushion? Comfy. Wrong.']],
+  glamorous:[['glow worms', 'GLOW-worms', 'Glow worms? Shiny. Wrong.'], ['gloomy moose', 'GLOOMY-moose', 'A gloomy moose? Cheer up. Wrong.']],
+  humorous:[['hippo bus', 'HIPPO-bus', 'A hippo bus? Big seats. Wrong.'], ['honey mouse', 'HONEY-mouse', 'A honey mouse? Sticky. Wrong.']],
+  infectious:[['inky fish', 'INKY-fish', 'An inky fish? A squid! Wrong.'], ['in pyjamas', 'in-PYJAMAS', 'In pyjamas? Bedtime. Wrong.']],
+  sensation:[['sandwich', 'SANDWICH', 'A sandwich? Lunch. Wrong.'], ['sea lion', 'SEA-lion', 'A sea lion? Arf arf. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){
