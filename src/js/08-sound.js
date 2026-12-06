@@ -1,6 +1,6 @@
 /* ---------- sound: all synthesised with Web Audio, original music ---------- */
 const SND = (() => {
-  let ac = null, out, sfxBus, musBus, piece = null, loopTimer = null, loopAt = 0, loopStep = 0;
+  let pieceAt = 0; let ac = null, out, sfxBus, musBus, piece = null, loopTimer = null, loopAt = 0, loopStep = 0;
   const wantS = () => !!(S && S.settings && S.settings.sound);
   const wantM = () => !!(S && S.settings && S.settings.sound && S.settings.music);
   function ctx(){
@@ -131,17 +131,20 @@ const SND = (() => {
     tune(name){
       if (!wantM() || !ctx()) return 0;
       this.stop();
-      try { piece = ac.createGain(); piece.gain.value = 1; piece.connect(musBus); return TUNES[name](piece, ac.currentTime + .05); } catch (e) { return 0; }
+      try { piece = ac.createGain(); piece.gain.value = 1; piece.connect(musBus); pieceAt = performance.now(); return TUNES[name](piece, ac.currentTime + .05); } catch (e) { return 0; }
     },
     stop(){
       if (piece && ac){ const p = piece; try { p.gain.setTargetAtTime(.0001, ac.currentTime, .15); setTimeout(() => { try { p.disconnect(); } catch (e) {} }, 900); } catch (e) {} }
       piece = null;
     },
+    /* a new screen: fade out a jingle left over from the last screen (started more than ms ago) */
+    stopStale(ms){ if (piece && performance.now() - pieceAt > ms) this.stop(); },
     loop(on){
       if (on && wantM() && ctx()){ if (loopTimer) return; loopAt = ac.currentTime + .1; loopStep = 0; loopTimer = setInterval(loopTick, 60); }
       else { if (loopTimer){ clearInterval(loopTimer); loopTimer = null; } }
     },
-    looping(){ return !!loopTimer; }
+    looping(){ return !!loopTimer; },
+    tuneOn(){ return !!piece; }
   };
 })();
 

@@ -31,7 +31,7 @@ function bookCheck(list, done){
   const body2 = h('div', { class:'pbody' });
   const strip2 = h('div', { class:'strip', style:'background:#6B4E16' });
   if (!VOICE.play('c18')) SND.fx('whistle');
-  if (Math.random() < .5) setTimeout(() => VOICE.play('m09'), 400);
+  if (Math.random() < .5) VOICE.later('m09', 400);
   setCue(VOICE.can('c18') ? VO.c18 : 'Book check. Have you actually written them down? I am checking. Officially. The puffin community is watching.');
   function show(){
     if (i >= items.length) return finish();

@@ -9,10 +9,12 @@ function pickTts(){
   } catch (e) {}
 }
 if ('speechSynthesis' in window){ pickTts(); try { speechSynthesis.onvoiceschanged = pickTts; } catch (e) {} }
+var ttsAt = 0;   // when the reading voice last started (so a new screen can silence old speech)
 function sayWord(w){
   if (!('speechSynthesis' in window)) return;
   try {
-    speechSynthesis.cancel();
+    VOICE.stopStale(400);   // never talk over a recorded line left from earlier
+    speechSynthesis.cancel(); ttsAt = performance.now();
     const u = new SpeechSynthesisUtterance(w); u.lang = 'en-GB'; u.rate = .85; if (ttsVoice) u.voice = ttsVoice;
     speechSynthesis.speak(u);
   } catch (e) {}
@@ -80,11 +82,11 @@ function celebrate(o, next){
   const prev = R ? R.keys : null; if (R) R.keys = null;
   SND.fx(o.sound || 'cheer'); if (o.tune) SND.tune(o.tune);
   if (o.fireworks){ [400, 900, 1500, 2100, 2800].forEach(t => setTimeout(() => { if (ov.isConnected) SND.fx('cheer'); }, t)); if (S.settings.sound) setTimeout(() => sayWord('Prize unlocked! ' + (o.title || '')), 700); }
-  if (o.voice) setTimeout(() => VOICE.play(o.voice), 900);
-  if (o.voice2) setTimeout(() => VOICE.play(o.voice2), 1000);
+  if (o.voice) VOICE.later(o.voice, 900);
+  if (o.voice2) VOICE.later(o.voice2, 1000);
   setTimeout(() => go.focus({ preventScroll:true }), 80);
 }
-function celebrateAll(list, done){ const next = () => { const c = list.shift(); if (!c) return done(); celebrate(c, next); }; next(); }
+function celebrateAll(list, done){ const next = () => { const c = list.shift(); if (!c){ SND.stop(); return done(); } celebrate(c, next); }; next(); }   // the last one closing ends its music
 const bigEmoji = e => h('div', { class:'celart', 'aria-hidden':'true', text:e });
 
 /* "How are we doing?" */
@@ -213,7 +215,7 @@ function speakLines(lines, tok, after){
   if (tok !== NARR.tok) return;
   if (!lines.length || !('speechSynthesis' in window)) return fin();
   try {
-    speechSynthesis.cancel(); NARR.on = true; SND.duck(true);
+    speechSynthesis.cancel(); ttsAt = performance.now(); NARR.on = true; SND.duck(true);
     lines.forEach((t, k) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = .95; if (ttsVoice) u.voice = ttsVoice;
       if (k === lines.length - 1) u.onend = u.onerror = fin;
       speechSynthesis.speak(u); });
@@ -671,3 +673,12 @@ function rabbitSummary(x){
   ], 'home');
 }
 
+
+/* one screen, one soundtrack: when the screen changes, anything still playing from the last screen stops.
+   Sounds started for the new screen (within the last moment) carry on. */
+function quietOldSounds(){
+  const ms = 400;
+  try { VOICE.stopStale(ms); } catch (e) {}
+  try { SND.stopStale(ms); } catch (e) {}
+  try { if ('speechSynthesis' in window && performance.now() - ttsAt > ms && (speechSynthesis.speaking || speechSynthesis.pending)){ stopNarr(); speechSynthesis.cancel(); } } catch (e) {}
+}

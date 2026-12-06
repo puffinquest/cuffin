@@ -59,6 +59,14 @@ def main():
         print('OK: app.js, index.html and sw.js match src/ exactly (version %s)' % v)
         return
     version, out = build()
+    import shutil, subprocess, tempfile   # refuse to publish JavaScript with a syntax error (one typo would break the whole game)
+    if shutil.which('node'):
+        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as t:
+            t.write(out['app.js'])
+        r = subprocess.run(['node', '--check', t.name], capture_output=True, text=True)
+        pathlib.Path(t.name).unlink()
+        if r.returncode:
+            sys.exit('Syntax error in the built app.js, nothing written:\n' + r.stderr[-800:])
     for f, text in out.items():
         (ROOT / f).write_text(text, encoding='utf-8')
     print('Built version %s: %s' % (version, ', '.join('%s %d bytes' % (f, len(t.encode('utf-8'))) for f, t in out.items())))

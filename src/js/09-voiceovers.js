@@ -50,13 +50,13 @@ const VO = {
 };
 const HAVE = new Set(["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30", "c31", "m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m15"]);
 const VOICE = (() => {
-  let cur = null, waiting = null, idle = [], held = null;
+  let cur = null, waiting = null, idle = [], held = null, curAt = 0, waitAt = 0, cutAt = 0;
   const flush = () => { if (cur || waiting) return; const f = idle; idle = []; f.forEach(fn => { try { fn(); } catch (e) {} }); };
   const can = id => !!(S && S.settings && S.settings.sound && (id[0] === 'm' ? S.settings.mvoice !== false : S.settings.cvoice !== false) && (HAVE.has(id) || window.__voTest));
-  function start(id){
+  function start(id, at){
     if (window.__voTest){ window.__voTest.push(id); return; }
     try {
-      const a = new Audio('audio/' + id + '.mp3?v=' + APPV); cur = a; SND.duck(true);
+      const a = new Audio('audio/' + id + '.mp3?v=' + APPV); cur = a; curAt = at || performance.now(); SND.duck(true);
       const done = () => { if (cur !== a) return; cur = null; SND.duck(false); if (waiting){ const w = waiting; waiting = null; start(w); } else flush(); };
       a.onended = done; a.onerror = done;
       const p = a.play(); if (p && p.catch) p.catch(() => { cur = null; SND.duck(false); flush(); });
@@ -64,14 +64,24 @@ const VOICE = (() => {
   }
   return {
     can,
-    play(id){ if (!can(id)) return false; if (held){ held.push(id); return true; } if (cur){ waiting = id; return true; } start(id); return true; },
+    play(id, at){ if (!can(id)) return false; if (held){ held.push(id); return true; } if (cur){ waiting = id; waitAt = at || performance.now(); return true; } start(id, at); return true; },
+    /* play a line after a delay, but drop it if the screen changes first (its age counts from now) */
+    later(id, ms){ const at = performance.now(); setTimeout(() => { if (at >= cutAt) this.play(id, at); }, ms); },
     /* pick one of several clips that exist; returns its id or null */
     pick(...ids){ const ok = ids.filter(can); return ok.length ? ok[rnd(ok.length)] : null; },
     /* run fn once no recorded line is playing or queued */
     whenIdle(fn){ idle.push(fn); flush(); },
     /* hold lines back while the narrator reads a slide, then release them */
     hold(){ held = []; }, release(){ const q = held || []; held = null; return q; },
-    stop(){ waiting = null; idle = []; if (cur){ try { cur.pause(); } catch (e) {} cur = null; } SND.duck(false); }
+    stop(){ waiting = null; idle = []; if (cur){ try { cur.pause(); } catch (e) {} cur = null; } SND.duck(false); },
+    /* a new screen: silence a line left over from the last screen (started more than ms ago); a line queued just now for this screen still plays */
+    stopStale(ms){
+      const now = performance.now(); cutAt = Math.max(cutAt, now - ms);
+      if (!cur || now - curAt <= ms) return;
+      const keep = waiting && now - waitAt <= ms ? waiting : null, keepAt = waitAt;
+      this.stop();
+      if (keep) start(keep, keepAt);
+    }
   };
 })();
 

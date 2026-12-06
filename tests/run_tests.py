@@ -263,7 +263,26 @@ def run(browser, url):
         check('story quiz opens', False, e)
     clear_overlays(pg); ev(pg, 'home(); 1')
 
-    print('\n6. Rabbit news for a new spelling list')
+    print('\n6. One soundtrack at a time')
+    ev(pg, r"""(() => { S.settings.sound = true; S.settings.music = true; S.settings.cvoice = true; S.settings.mvoice = true;
+      window.__clips = []; const A0 = window.__A0 || window.Audio; window.__A0 = A0;
+      window.Audio = function (u){ const a = new A0(u); window.__clips.push({ u, a }); return a; }; return 1; })()""")
+    ev(pg, "SND.prime(); VOICE.stop(); VOICE.play('c01'); SND.tune('anthem'); 1"); pg.wait_for_timeout(1200)
+    started = ev(pg, "window.__clips.length")
+    check('(the test voice line really was playing first)', ev(pg, "(() => { const c = window.__clips[window.__clips.length - 1]; return !!c && c.a.currentTime > 0 && !c.a.ended && !c.a.paused; })()"))
+    ev(pg, "progress(); 1"); pg.wait_for_timeout(300)
+    check('a voice line from the last screen stops when the screen changes', started >= 1 and ev(pg, "window.__clips[window.__clips.length - 1].a.paused"), started)
+    check('a music jingle from the last screen stops when the screen changes', not ev(pg, 'SND.tuneOn()'))
+    ev(pg, "VOICE.play('c02'); home(); 1"); pg.wait_for_timeout(300)
+    check('a voice line started for the new screen keeps playing', ev(pg, "(() => { const c = window.__clips[window.__clips.length - 1]; return c.u.includes('c02') && !c.a.paused; })()"), ev(pg, "window.__clips.map(c => c.u.split('/').pop() + ':' + c.a.paused).join(',')"))
+    n0 = ev(pg, "window.__clips.length")
+    ev(pg, "VOICE.stop(); VOICE.later('c03', 1200); 1"); pg.wait_for_timeout(600)   # a line set to start 1.2s after an answer...
+    ev(pg, "progress(); 1"); pg.wait_for_timeout(1100)                               # ...but he taps on after 0.6s
+    check("a delayed voice line from the last screen never starts after a screen change", ev(pg, "window.__clips.length") == n0, ev(pg, "window.__clips.slice(%d).map(c => c.u.split('/').pop()).join(',')" % n0))
+    ev(pg, "VOICE.stop(); window.Audio = window.__A0; 1")
+    clear_overlays(pg); ev(pg, 'home(); 1')
+
+    print('\n7. Rabbit news for a new spelling list')
     ev(pg, "S.rabbitNews = { d:'2000-01-01', on:'2000-01-01', v:2 }; save(); home.rabbitShown = false; 1")
     pg.reload(); pg.wait_for_timeout(2500)
     clear_overlays(pg)   # the test copy has no family code, so a "join the family" sheet opens first; Aaron's devices are already joined
@@ -281,7 +300,7 @@ def main():
     httpd, url = serve(site)
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
             try:
                 run(browser, url)
             except Exception:

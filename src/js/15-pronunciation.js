@@ -294,6 +294,15 @@ const PRON = {
   extraordinary:[['extra cranberry', 'EXTRA-cranberry', 'Extra cranberries? Sour. Wrong.'], ['ostrich dinner', 'OSTRICH-dinner', 'Dinner with an ostrich? Odd. Wrong.']],
   fortunately:[['fork and spoon', 'FORK-and-SPOON', 'A fork and spoon? Dinner time. Wrong.'], ['for two jellies', 'for-TWO-jellies', 'Two jellies? Wobbly. Wrong.']],
   grand:[['grin', 'GRIN', 'A grin? Big smile. Wrong.'], ['gravy', 'GRAVY', 'Gravy? Lumpy. Wrong.']],
+  archaic:[['garlic', 'GARLIC', 'Garlic? Smelly. Wrong.'], ['a karaoke', 'a-KARAOKE', 'A sing-along? Wrong.']],
+  immense:[['lemons', 'LEMONS', 'Lemons? Sour. Wrong.'], ['I’m a hen', 'I’M-a-HEN', 'A hen? Cluck. Wrong.']],
+  swift:[['sweet', 'SWEET', 'Sweet? Sugary. Wrong.'], ['swan', 'SWAN', 'A swan? Graceful. Wrong.']],
+  genuine:[['jelly bean', 'JELLY-bean', 'A jelly bean? Sweet. Wrong.'], ['chimney', 'CHIMNEY', 'A chimney? Sooty. Wrong.']],
+  robust:[['robot', 'ROBOT', 'A robot? Beep boop. Wrong.'], ['rhubarb', 'RHUBARB', 'Rhubarb? Sour pudding. Wrong.']],
+  demolish:[['dim lollipop', 'DIM-lollipop', 'A dim lollipop? Wrong.'], ['dominoes', 'DOMINOES', 'Dominoes? Clack clack. Wrong.']],
+  construct:[['canned fruit', 'CANNED-fruit', 'Canned fruit? Syrupy. Wrong.'], ['ostrich', 'OSTRICH', 'An ostrich? Big bird. Wrong.']],
+  globule:[['goblin', 'GOBLIN', 'A goblin? Spooky. Wrong.'], ['goldfish', 'GOLDFISH', 'A goldfish? Glug glug. Wrong.']],
+  droplet:[['dragon', 'DRAGON', 'A dragon? Roar. Wrong.'], ['drum kit', 'DRUM-kit', 'A drum kit? Bang bang. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){

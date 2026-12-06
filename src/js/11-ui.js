@@ -5,7 +5,7 @@ const SCREENS = {};
 let sheetEl = null;
 function closeSheet(){ if (typeof NARR !== 'undefined' && NARR.on) stopNarr(); if (sheetEl){ sheetEl.forEach(e => e.remove()); sheetEl = null; } const a = root.querySelector('.app'); if (a) a.style.paddingBottom = ''; }
 function mount(nodes, tab){
-  closeSheet();
+  closeSheet(); quietOldSounds();
   put(root, h('div', { class:'app' }, nodes));
   const bar = $('#tabbar'); bar.hidden = !tab;
   bar.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.t === tab ? 'page' : 'false'));
@@ -141,8 +141,8 @@ function question(){
       if (o.custard && Math.random() < .5) mv = VOICE.pick('m06');
       else if (!cv && Math.random() < .25) mv = mir.ok ? VOICE.pick('m02', 'm03') : VOICE.pick('m04', 'm05');
     }
-    if (cv && !drama){ o.line = VO[cv]; } if (cv){ setTimeout(() => VOICE.play(cv), 1000); }
-    if (mv) setTimeout(() => VOICE.play(mv), cv ? 1200 : 1000);
+    if (cv && !drama){ o.line = VO[cv]; } if (cv){ VOICE.later(cv, 1000); }
+    if (mv) VOICE.later(mv, cv ? 1200 : 1000);
     if (mir && !mir.sat && !mv) setTimeout(() => SND.fx(mir.ok ? 'mRight' : 'mWrong'), 900);
     const goOn = o.lock === 'mastered' ? () => { closeSheet(); celebrateMastered(q.w, o.next); } : o.next;
     const nb = h('button', { class:'btn wide', type:'button', onclick:() => { SND.fx('tap'); goOn(); } }, o.nextLabel);
@@ -399,7 +399,7 @@ function question(){
               h('span', { class:'you', text: picked ? (good ? '✅ you' : '❌ you') : revMark })); })),
         h('p', { class:'small muted', text: ok ? 'Both parts right: this card counts.' : rev ? 'You picked ' + [g.s ? null : g.ps, g.o ? null : g.po].filter(Boolean).join(' and ') + '. Cards count only when both parts are right.' : 'Cards count only when both parts are right. It will come back.' }));
       SND.fx(ok ? 'goal' : 'page');
-      { const v = res.custard ? VOICE.pick('c09') : null; if (v) setTimeout(() => VOICE.play(v), 600); }
+      { const v = res.custard ? VOICE.pick('c09') : null; if (v) VOICE.later(v, 600); }
       const bk = ok ? null : bookAdd(q.w, true);
       const after = res.lock === 'mastered' ? () => { closeSheet(); celebrateMastered(q.w, goNext); } : goNext;
       openSheet([bk ? h('div', { class:'note custard' }, h('span', { 'aria-hidden':'true', text:'📓' }), h('b', { text:'Next: write it in your vocabulary book.' })) : null, noteFor(res.lock, res.custard),
@@ -502,7 +502,7 @@ function summary(x){
   SND.tune(mirWon ? 'lose' : 'win');
   const rankUp = r.rank0 != null && rankInfo(masteredCount()).i > r.rank0;
   { const v = rankUp ? null : mirWon || tie ? VOICE.pick('c14') : VOICE.pick('c13'); const v2 = mirWon && Math.random() < .5 ? VOICE.pick('m07') : null;
-    if (v) setTimeout(() => VOICE.play(v), 1500); if (v2) setTimeout(() => VOICE.play(v2), 1700); }
+    if (v) VOICE.later(v, 1500); if (v2) VOICE.later(v2, 1700); }
   const missed = [...new Set(r.missed)];
   const extra = [r.carrots ? '🥕 ' + r.carrots + ' carrot' + (r.carrots === 1 ? '' : 's') + ' won back from the Rabbit' : null, x.badges.length ? '🏅 New badge: ' + x.badges.map(b => b.n).join(', ') : null, x.prizes.length ? '🎁 Prize unlocked: ' + x.prizes.map(p => p.text || 'a surprise').join(', ') + '. Ask a grown-up!' : null].filter(Boolean);
   mount([

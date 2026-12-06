@@ -546,7 +546,7 @@ function startRound2(kind){
   R.queue.forEach(it => { if (prac.includes(it.w)){ const p = S.practice[pk(it.w)]; it.prac = pracSteps(it.w)[Math.min(PRAC_STEPS - 1, p.st || 0)]; } });
   R.rank0 = rankInfo(masteredCount()).i; R.lastD = S.points - S.race.mf; R.badges0 = Object.keys(S.badges || {}).length;
   SND.prime(); SND.fx('whistle'); SND.loop(true);
-  if (Math.random() < .5) setTimeout(() => VOICE.play('c04'), 600);
+  if (Math.random() < .5) VOICE.later('c04', 600);
   question();
 }
 const TYPE_LABEL = { w2m:'What does it mean?', m2w:'Name the word', spell:'Spell it', scram:'Unscramble', gap:'Fill the gap', sim:'Similar & opposite', hear:'Listen and spell', pre:'Pick the right start', say:'How do you say it?' };

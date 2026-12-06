@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const APPV = "06a21cd349";
+const APPV = "f58a87173c";
 /* ---------- tiny DOM helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 function h(tag, props, ...kids){
@@ -598,7 +598,16 @@ const SCHOOL_PACKS = [
     ['exhausting', 'Making you feel extremely tired.', 'The long walk up the mountain was exhausting.'],
     ['extraordinary', 'Very unusual or special; much more than ordinary.', 'She has an extraordinary memory for numbers.'],
     ['fortunately', 'Luckily; by good luck.', 'Fortunately, we found the lost keys under the sofa.'],
-    ['grand', 'Very big, impressive and splendid.', 'The king lived in a grand palace with a hundred rooms.']] },
+    ['grand', 'Very big, impressive and splendid.', 'The king lived in a grand palace with a hundred rooms.'],
+    ['archaic', 'Very old or old-fashioned; from long ago.', 'The museum had an archaic sword from the time of the Vikings.'],
+    ['immense', 'Extremely large; huge.', 'An immense whale swam past the boat.'],
+    ['swift', 'Very fast or quick.', 'The swift fox darted into the bushes.'],
+    ['genuine', 'Real, not fake; or honest and sincere.', 'The ring was made of genuine gold.'],
+    ['robust', 'Strong, tough and not easily broken.', 'We need a robust tent for camping in the wind.'],
+    ['demolish', 'To knock down or completely destroy something, like a building.', 'The builders will demolish the old factory next week.'],
+    ['construct', 'To build or make something.', 'They plan to construct a new bridge over the river.'],
+    ['globule', 'A small round drop of a liquid.', 'A globule of honey dripped off the spoon.'],
+    ['droplet', 'A very small drop of liquid.', 'A droplet of rain ran down the window.']] },
 ];
 /* the Rabbit's words: every word from the school lists. They are their own challenge (Stop the Rabbit), separate from the words for Leader */
 const RABBIT_KEYS = new Set(SCHOOL_PACKS.flatMap(pk => pk.rows.map(r => norm(r[0]))));
@@ -1148,7 +1157,7 @@ function startRound2(kind){
   R.queue.forEach(it => { if (prac.includes(it.w)){ const p = S.practice[pk(it.w)]; it.prac = pracSteps(it.w)[Math.min(PRAC_STEPS - 1, p.st || 0)]; } });
   R.rank0 = rankInfo(masteredCount()).i; R.lastD = S.points - S.race.mf; R.badges0 = Object.keys(S.badges || {}).length;
   SND.prime(); SND.fx('whistle'); SND.loop(true);
-  if (Math.random() < .5) setTimeout(() => VOICE.play('c04'), 600);
+  if (Math.random() < .5) VOICE.later('c04', 600);
   question();
 }
 const TYPE_LABEL = { w2m:'What does it mean?', m2w:'Name the word', spell:'Spell it', scram:'Unscramble', gap:'Fill the gap', sim:'Similar & opposite', hear:'Listen and spell', pre:'Pick the right start', say:'How do you say it?' };
@@ -1278,7 +1287,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- sound: all synthesised with Web Audio, original music ---------- */
 const SND = (() => {
-  let ac = null, out, sfxBus, musBus, piece = null, loopTimer = null, loopAt = 0, loopStep = 0;
+  let pieceAt = 0; let ac = null, out, sfxBus, musBus, piece = null, loopTimer = null, loopAt = 0, loopStep = 0;
   const wantS = () => !!(S && S.settings && S.settings.sound);
   const wantM = () => !!(S && S.settings && S.settings.sound && S.settings.music);
   function ctx(){
@@ -1409,17 +1418,20 @@ const SND = (() => {
     tune(name){
       if (!wantM() || !ctx()) return 0;
       this.stop();
-      try { piece = ac.createGain(); piece.gain.value = 1; piece.connect(musBus); return TUNES[name](piece, ac.currentTime + .05); } catch (e) { return 0; }
+      try { piece = ac.createGain(); piece.gain.value = 1; piece.connect(musBus); pieceAt = performance.now(); return TUNES[name](piece, ac.currentTime + .05); } catch (e) { return 0; }
     },
     stop(){
       if (piece && ac){ const p = piece; try { p.gain.setTargetAtTime(.0001, ac.currentTime, .15); setTimeout(() => { try { p.disconnect(); } catch (e) {} }, 900); } catch (e) {} }
       piece = null;
     },
+    /* a new screen: fade out a jingle left over from the last screen (started more than ms ago) */
+    stopStale(ms){ if (piece && performance.now() - pieceAt > ms) this.stop(); },
     loop(on){
       if (on && wantM() && ctx()){ if (loopTimer) return; loopAt = ac.currentTime + .1; loopStep = 0; loopTimer = setInterval(loopTick, 60); }
       else { if (loopTimer){ clearInterval(loopTimer); loopTimer = null; } }
     },
-    looping(){ return !!loopTimer; }
+    looping(){ return !!loopTimer; },
+    tuneOn(){ return !!piece; }
   };
 })();
 
@@ -1475,13 +1487,13 @@ const VO = {
 };
 const HAVE = new Set(["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30", "c31", "m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m15"]);
 const VOICE = (() => {
-  let cur = null, waiting = null, idle = [], held = null;
+  let cur = null, waiting = null, idle = [], held = null, curAt = 0, waitAt = 0, cutAt = 0;
   const flush = () => { if (cur || waiting) return; const f = idle; idle = []; f.forEach(fn => { try { fn(); } catch (e) {} }); };
   const can = id => !!(S && S.settings && S.settings.sound && (id[0] === 'm' ? S.settings.mvoice !== false : S.settings.cvoice !== false) && (HAVE.has(id) || window.__voTest));
-  function start(id){
+  function start(id, at){
     if (window.__voTest){ window.__voTest.push(id); return; }
     try {
-      const a = new Audio('audio/' + id + '.mp3?v=' + APPV); cur = a; SND.duck(true);
+      const a = new Audio('audio/' + id + '.mp3?v=' + APPV); cur = a; curAt = at || performance.now(); SND.duck(true);
       const done = () => { if (cur !== a) return; cur = null; SND.duck(false); if (waiting){ const w = waiting; waiting = null; start(w); } else flush(); };
       a.onended = done; a.onerror = done;
       const p = a.play(); if (p && p.catch) p.catch(() => { cur = null; SND.duck(false); flush(); });
@@ -1489,14 +1501,24 @@ const VOICE = (() => {
   }
   return {
     can,
-    play(id){ if (!can(id)) return false; if (held){ held.push(id); return true; } if (cur){ waiting = id; return true; } start(id); return true; },
+    play(id, at){ if (!can(id)) return false; if (held){ held.push(id); return true; } if (cur){ waiting = id; waitAt = at || performance.now(); return true; } start(id, at); return true; },
+    /* play a line after a delay, but drop it if the screen changes first (its age counts from now) */
+    later(id, ms){ const at = performance.now(); setTimeout(() => { if (at >= cutAt) this.play(id, at); }, ms); },
     /* pick one of several clips that exist; returns its id or null */
     pick(...ids){ const ok = ids.filter(can); return ok.length ? ok[rnd(ok.length)] : null; },
     /* run fn once no recorded line is playing or queued */
     whenIdle(fn){ idle.push(fn); flush(); },
     /* hold lines back while the narrator reads a slide, then release them */
     hold(){ held = []; }, release(){ const q = held || []; held = null; return q; },
-    stop(){ waiting = null; idle = []; if (cur){ try { cur.pause(); } catch (e) {} cur = null; } SND.duck(false); }
+    stop(){ waiting = null; idle = []; if (cur){ try { cur.pause(); } catch (e) {} cur = null; } SND.duck(false); },
+    /* a new screen: silence a line left over from the last screen (started more than ms ago); a line queued just now for this screen still plays */
+    stopStale(ms){
+      const now = performance.now(); cutAt = Math.max(cutAt, now - ms);
+      if (!cur || now - curAt <= ms) return;
+      const keep = waiting && now - waitAt <= ms ? waiting : null, keepAt = waitAt;
+      this.stop();
+      if (keep) start(keep, keepAt);
+    }
   };
 })();
 
@@ -1628,7 +1650,7 @@ const SCREENS = {};
 let sheetEl = null;
 function closeSheet(){ if (typeof NARR !== 'undefined' && NARR.on) stopNarr(); if (sheetEl){ sheetEl.forEach(e => e.remove()); sheetEl = null; } const a = root.querySelector('.app'); if (a) a.style.paddingBottom = ''; }
 function mount(nodes, tab){
-  closeSheet();
+  closeSheet(); quietOldSounds();
   put(root, h('div', { class:'app' }, nodes));
   const bar = $('#tabbar'); bar.hidden = !tab;
   bar.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.t === tab ? 'page' : 'false'));
@@ -1764,8 +1786,8 @@ function question(){
       if (o.custard && Math.random() < .5) mv = VOICE.pick('m06');
       else if (!cv && Math.random() < .25) mv = mir.ok ? VOICE.pick('m02', 'm03') : VOICE.pick('m04', 'm05');
     }
-    if (cv && !drama){ o.line = VO[cv]; } if (cv){ setTimeout(() => VOICE.play(cv), 1000); }
-    if (mv) setTimeout(() => VOICE.play(mv), cv ? 1200 : 1000);
+    if (cv && !drama){ o.line = VO[cv]; } if (cv){ VOICE.later(cv, 1000); }
+    if (mv) VOICE.later(mv, cv ? 1200 : 1000);
     if (mir && !mir.sat && !mv) setTimeout(() => SND.fx(mir.ok ? 'mRight' : 'mWrong'), 900);
     const goOn = o.lock === 'mastered' ? () => { closeSheet(); celebrateMastered(q.w, o.next); } : o.next;
     const nb = h('button', { class:'btn wide', type:'button', onclick:() => { SND.fx('tap'); goOn(); } }, o.nextLabel);
@@ -2022,7 +2044,7 @@ function question(){
               h('span', { class:'you', text: picked ? (good ? '✅ you' : '❌ you') : revMark })); })),
         h('p', { class:'small muted', text: ok ? 'Both parts right: this card counts.' : rev ? 'You picked ' + [g.s ? null : g.ps, g.o ? null : g.po].filter(Boolean).join(' and ') + '. Cards count only when both parts are right.' : 'Cards count only when both parts are right. It will come back.' }));
       SND.fx(ok ? 'goal' : 'page');
-      { const v = res.custard ? VOICE.pick('c09') : null; if (v) setTimeout(() => VOICE.play(v), 600); }
+      { const v = res.custard ? VOICE.pick('c09') : null; if (v) VOICE.later(v, 600); }
       const bk = ok ? null : bookAdd(q.w, true);
       const after = res.lock === 'mastered' ? () => { closeSheet(); celebrateMastered(q.w, goNext); } : goNext;
       openSheet([bk ? h('div', { class:'note custard' }, h('span', { 'aria-hidden':'true', text:'📓' }), h('b', { text:'Next: write it in your vocabulary book.' })) : null, noteFor(res.lock, res.custard),
@@ -2125,7 +2147,7 @@ function summary(x){
   SND.tune(mirWon ? 'lose' : 'win');
   const rankUp = r.rank0 != null && rankInfo(masteredCount()).i > r.rank0;
   { const v = rankUp ? null : mirWon || tie ? VOICE.pick('c14') : VOICE.pick('c13'); const v2 = mirWon && Math.random() < .5 ? VOICE.pick('m07') : null;
-    if (v) setTimeout(() => VOICE.play(v), 1500); if (v2) setTimeout(() => VOICE.play(v2), 1700); }
+    if (v) VOICE.later(v, 1500); if (v2) VOICE.later(v2, 1700); }
   const missed = [...new Set(r.missed)];
   const extra = [r.carrots ? '🥕 ' + r.carrots + ' carrot' + (r.carrots === 1 ? '' : 's') + ' won back from the Rabbit' : null, x.badges.length ? '🏅 New badge: ' + x.badges.map(b => b.n).join(', ') : null, x.prizes.length ? '🎁 Prize unlocked: ' + x.prizes.map(p => p.text || 'a surprise').join(', ') + '. Ask a grown-up!' : null].filter(Boolean);
   mount([
@@ -2181,7 +2203,7 @@ function bookCheck(list, done){
   const body2 = h('div', { class:'pbody' });
   const strip2 = h('div', { class:'strip', style:'background:#6B4E16' });
   if (!VOICE.play('c18')) SND.fx('whistle');
-  if (Math.random() < .5) setTimeout(() => VOICE.play('m09'), 400);
+  if (Math.random() < .5) VOICE.later('m09', 400);
   setCue(VOICE.can('c18') ? VO.c18 : 'Book check. Have you actually written them down? I am checking. Officially. The puffin community is watching.');
   function show(){
     if (i >= items.length) return finish();
@@ -2287,10 +2309,12 @@ function pickTts(){
   } catch (e) {}
 }
 if ('speechSynthesis' in window){ pickTts(); try { speechSynthesis.onvoiceschanged = pickTts; } catch (e) {} }
+var ttsAt = 0;   // when the reading voice last started (so a new screen can silence old speech)
 function sayWord(w){
   if (!('speechSynthesis' in window)) return;
   try {
-    speechSynthesis.cancel();
+    VOICE.stopStale(400);   // never talk over a recorded line left from earlier
+    speechSynthesis.cancel(); ttsAt = performance.now();
     const u = new SpeechSynthesisUtterance(w); u.lang = 'en-GB'; u.rate = .85; if (ttsVoice) u.voice = ttsVoice;
     speechSynthesis.speak(u);
   } catch (e) {}
@@ -2358,11 +2382,11 @@ function celebrate(o, next){
   const prev = R ? R.keys : null; if (R) R.keys = null;
   SND.fx(o.sound || 'cheer'); if (o.tune) SND.tune(o.tune);
   if (o.fireworks){ [400, 900, 1500, 2100, 2800].forEach(t => setTimeout(() => { if (ov.isConnected) SND.fx('cheer'); }, t)); if (S.settings.sound) setTimeout(() => sayWord('Prize unlocked! ' + (o.title || '')), 700); }
-  if (o.voice) setTimeout(() => VOICE.play(o.voice), 900);
-  if (o.voice2) setTimeout(() => VOICE.play(o.voice2), 1000);
+  if (o.voice) VOICE.later(o.voice, 900);
+  if (o.voice2) VOICE.later(o.voice2, 1000);
   setTimeout(() => go.focus({ preventScroll:true }), 80);
 }
-function celebrateAll(list, done){ const next = () => { const c = list.shift(); if (!c) return done(); celebrate(c, next); }; next(); }
+function celebrateAll(list, done){ const next = () => { const c = list.shift(); if (!c){ SND.stop(); return done(); } celebrate(c, next); }; next(); }   // the last one closing ends its music
 const bigEmoji = e => h('div', { class:'celart', 'aria-hidden':'true', text:e });
 
 /* "How are we doing?" */
@@ -2491,7 +2515,7 @@ function speakLines(lines, tok, after){
   if (tok !== NARR.tok) return;
   if (!lines.length || !('speechSynthesis' in window)) return fin();
   try {
-    speechSynthesis.cancel(); NARR.on = true; SND.duck(true);
+    speechSynthesis.cancel(); ttsAt = performance.now(); NARR.on = true; SND.duck(true);
     lines.forEach((t, k) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = .95; if (ttsVoice) u.voice = ttsVoice;
       if (k === lines.length - 1) u.onend = u.onerror = fin;
       speechSynthesis.speak(u); });
@@ -2949,6 +2973,15 @@ function rabbitSummary(x){
   ], 'home');
 }
 
+
+/* one screen, one soundtrack: when the screen changes, anything still playing from the last screen stops.
+   Sounds started for the new screen (within the last moment) carry on. */
+function quietOldSounds(){
+  const ms = 400;
+  try { VOICE.stopStale(ms); } catch (e) {}
+  try { SND.stopStale(ms); } catch (e) {}
+  try { if ('speechSynthesis' in window && performance.now() - ttsAt > ms && (speechSynthesis.speaking || speechSynthesis.pending)){ stopNarr(); speechSynthesis.cancel(); } } catch (e) {}
+}
 /* ---------- Cuffin's word stories: short, silly, read aloud, each using a few of Aaron's words ---------- */
 const STORIES = [
   { t:'The Custard Map', w:['inaccurate','ponder','ramble','dismal','acquire'], p:[
@@ -3389,6 +3422,15 @@ const PRON = {
   extraordinary:[['extra cranberry', 'EXTRA-cranberry', 'Extra cranberries? Sour. Wrong.'], ['ostrich dinner', 'OSTRICH-dinner', 'Dinner with an ostrich? Odd. Wrong.']],
   fortunately:[['fork and spoon', 'FORK-and-SPOON', 'A fork and spoon? Dinner time. Wrong.'], ['for two jellies', 'for-TWO-jellies', 'Two jellies? Wobbly. Wrong.']],
   grand:[['grin', 'GRIN', 'A grin? Big smile. Wrong.'], ['gravy', 'GRAVY', 'Gravy? Lumpy. Wrong.']],
+  archaic:[['garlic', 'GARLIC', 'Garlic? Smelly. Wrong.'], ['a karaoke', 'a-KARAOKE', 'A sing-along? Wrong.']],
+  immense:[['lemons', 'LEMONS', 'Lemons? Sour. Wrong.'], ['I’m a hen', 'I’M-a-HEN', 'A hen? Cluck. Wrong.']],
+  swift:[['sweet', 'SWEET', 'Sweet? Sugary. Wrong.'], ['swan', 'SWAN', 'A swan? Graceful. Wrong.']],
+  genuine:[['jelly bean', 'JELLY-bean', 'A jelly bean? Sweet. Wrong.'], ['chimney', 'CHIMNEY', 'A chimney? Sooty. Wrong.']],
+  robust:[['robot', 'ROBOT', 'A robot? Beep boop. Wrong.'], ['rhubarb', 'RHUBARB', 'Rhubarb? Sour pudding. Wrong.']],
+  demolish:[['dim lollipop', 'DIM-lollipop', 'A dim lollipop? Wrong.'], ['dominoes', 'DOMINOES', 'Dominoes? Clack clack. Wrong.']],
+  construct:[['canned fruit', 'CANNED-fruit', 'Canned fruit? Syrupy. Wrong.'], ['ostrich', 'OSTRICH', 'An ostrich? Big bird. Wrong.']],
+  globule:[['goblin', 'GOBLIN', 'A goblin? Spooky. Wrong.'], ['goldfish', 'GOLDFISH', 'A goldfish? Glug glug. Wrong.']],
+  droplet:[['dragon', 'DRAGON', 'A dragon? Roar. Wrong.'], ['drum kit', 'DRUM-kit', 'A drum kit? Bang bang. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){
