@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const APPV = "f58a87173c";
+const APPV = "49df19ba54";
 /* ---------- tiny DOM helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 function h(tag, props, ...kids){
@@ -2832,7 +2832,7 @@ function pieGame(){
     if (performance.now() - lastThrow < 220) return; lastThrow = performance.now();   // no machine-gunning
     if (thrown === 0){ S.pieN = { d:today(), n:pieUsed() + 1 }; S.pieDay = today(); save(); }   // the session counts from the first pie
     pies--; thrown++;
-    S.stats.pies = (S.stats.pies || 0) + 1;
+    S.stats.pies = (S.stats.pies || 0) + 1; save();   // count every throw, even if the app is closed before the next hit
     const el = h('div', { class:'pie', text:'🥧' }); arena.append(el);
     const x0 = r.width / 2, y0 = r.height - 34, dist = Math.hypot(tx - x0, ty - y0);
     flying.push({ el, x0, y0, x1:tx, y1:ty, t0:performance.now(), dur:Math.max(320, Math.min(620, dist * 1.3)), arc:Math.min(90, dist * .25) });
@@ -4056,10 +4056,11 @@ raceFix();
   if (!familyCode()) await new Promise(r => familyScreen(r));
   if (famId(familyCode()).length >= 12 && FIREBASE_CONFIG.apiKey){
     mount([h('div', { class:'boot', role:'status' }, cimg(IMG.hello, 'float', 140, 'Cuffin'), h('div', { class:'eyebrow', text:'Loading your progress…' }))], null);
-    await Promise.race([syncStart(), new Promise(r => setTimeout(r, 7000))]);
+    await Promise.race([syncStart(), new Promise(r => setTimeout(r, navigator.onLine ? 7000 : 0))]);   // offline (e.g. on a plane): don't wait for the family sync
   } else syncStart();
   home();
 })();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}   // ask the device to keep the game's stored files
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(() => {});
 
 })();

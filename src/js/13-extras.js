@@ -532,7 +532,7 @@ function pieGame(){
     if (performance.now() - lastThrow < 220) return; lastThrow = performance.now();   // no machine-gunning
     if (thrown === 0){ S.pieN = { d:today(), n:pieUsed() + 1 }; S.pieDay = today(); save(); }   // the session counts from the first pie
     pies--; thrown++;
-    S.stats.pies = (S.stats.pies || 0) + 1;
+    S.stats.pies = (S.stats.pies || 0) + 1; save();   // count every throw, even if the app is closed before the next hit
     const el = h('div', { class:'pie', text:'🥧' }); arena.append(el);
     const x0 = r.width / 2, y0 = r.height - 34, dist = Math.hypot(tx - x0, ty - y0);
     flying.push({ el, x0, y0, x1:tx, y1:ty, t0:performance.now(), dur:Math.max(320, Math.min(620, dist * 1.3)), arc:Math.min(90, dist * .25) });

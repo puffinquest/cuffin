@@ -1,14 +1,17 @@
 /* Cuffin's Word Quest: offline cache. Pages load fresh when online, so updates arrive automatically. */
 const VER = 'cuffin-__APPV__';
 const ASSETS = ["./", "index.html", "app.js?v=__APPV__", "manifest.webmanifest", "img/cuffin-front.webp", "img/cuffin-lie.webp", "img/cuffin-side.webp", "img/mirror-front.webp", "img/mirror-lie.webp", "img/mirror-side.webp", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "audio/c01.mp3?v=__APPV__", "audio/c02.mp3?v=__APPV__", "audio/c03.mp3?v=__APPV__", "audio/c04.mp3?v=__APPV__", "audio/c05.mp3?v=__APPV__", "audio/c06.mp3?v=__APPV__", "audio/c07.mp3?v=__APPV__", "audio/c08.mp3?v=__APPV__", "audio/c09.mp3?v=__APPV__", "audio/c10.mp3?v=__APPV__", "audio/c11.mp3?v=__APPV__", "audio/c12.mp3?v=__APPV__", "audio/c13.mp3?v=__APPV__", "audio/c14.mp3?v=__APPV__", "audio/c15.mp3?v=__APPV__", "audio/c16.mp3?v=__APPV__", "audio/c17.mp3?v=__APPV__", "audio/c18.mp3?v=__APPV__", "audio/c19.mp3?v=__APPV__", "audio/c20.mp3?v=__APPV__", "audio/c21.mp3?v=__APPV__", "audio/c22.mp3?v=__APPV__", "audio/c23.mp3?v=__APPV__", "audio/c24.mp3?v=__APPV__", "audio/c25.mp3?v=__APPV__", "audio/c26.mp3?v=__APPV__", "audio/c27.mp3?v=__APPV__", "audio/c28.mp3?v=__APPV__", "audio/c29.mp3?v=__APPV__", "audio/c30.mp3?v=__APPV__", "audio/c31.mp3?v=__APPV__", "audio/m01.mp3?v=__APPV__", "audio/m02.mp3?v=__APPV__", "audio/m03.mp3?v=__APPV__", "audio/m04.mp3?v=__APPV__", "audio/m05.mp3?v=__APPV__", "audio/m06.mp3?v=__APPV__", "audio/m07.mp3?v=__APPV__", "audio/m08.mp3?v=__APPV__", "audio/m09.mp3?v=__APPV__", "audio/m10.mp3?v=__APPV__", "audio/m11.mp3?v=__APPV__", "audio/m12.mp3?v=__APPV__", "audio/m13.mp3?v=__APPV__", "audio/m14.mp3?v=__APPV__", "audio/m15.mp3?v=__APPV__"];
-self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache:'reload' })))).then(() => self.skipWaiting())); });   // fresh copies, never the browser's own cache
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.hostname.endsWith('googleapis.com') && url.pathname.includes('/google.firestore')) return;   // live sync traffic
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html')){
-    e.respondWith(fetch(req, { cache:'no-cache' }).then(r => { const c = r.clone(); caches.open(VER).then(x => x.put('index.html', c)); return r; }).catch(() => caches.match('index.html')));   // always ask GitHub for the newest page
+    // ask GitHub for the newest page, but if the network is slow or broken (e.g. unpaid plane Wi-Fi) use the stored page after 4 seconds
+    const net = fetch(req, { cache:'no-cache' }).then(r => { if (r.ok){ const c = r.clone(); caches.open(VER).then(x => x.put('index.html', c)); } return r; });
+    const cached = () => caches.match('index.html');
+    e.respondWith(Promise.race([net.catch(cached), new Promise(r => setTimeout(r, 4000)).then(cached).then(h => h || net)]));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {

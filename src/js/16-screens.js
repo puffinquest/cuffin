@@ -594,10 +594,11 @@ raceFix();
   if (!familyCode()) await new Promise(r => familyScreen(r));
   if (famId(familyCode()).length >= 12 && FIREBASE_CONFIG.apiKey){
     mount([h('div', { class:'boot', role:'status' }, cimg(IMG.hello, 'float', 140, 'Cuffin'), h('div', { class:'eyebrow', text:'Loading your progress…' }))], null);
-    await Promise.race([syncStart(), new Promise(r => setTimeout(r, 7000))]);
+    await Promise.race([syncStart(), new Promise(r => setTimeout(r, navigator.onLine ? 7000 : 0))]);   // offline (e.g. on a plane): don't wait for the family sync
   } else syncStart();
   home();
 })();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}   // ask the device to keep the game's stored files
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(() => {});
 
 })();
