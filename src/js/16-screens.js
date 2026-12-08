@@ -22,9 +22,19 @@ function home(greeting){
   SND.loop(false);
   if (location.hash === '#report' && !home.reportShown && S.intro){ home.reportShown = true; try { history.replaceState(null, '', location.pathname); } catch (e) {} gTab = 'insights'; return grownups(); }   // opened from the Sunday report: straight to Insights
   if (!S.intro) return intro(() => { S.intro = true; S.lastVisit = visitSnap(); save(); home(); });
+  if (!S.twist1 && ((!S.points && !masteredCount()) || raceCaps().end)){ S.twist1 = today(); save(); }   // a brand-new player, or the final words: no twist
+  if (!S.twist1 && !home.twistShown){ home.twistShown = true; home.recapDone = true;   // one-off: the Mirror's secret training is the opening story (instead of that day's chapter)
+    return mirrorTwist(() => { S.lastVisit = visitSnap(); save(); if (storyDue()) storyTime(() => home()); else home(); }); }
   if (S.lastVisit && S.lastVisit.d !== today() && !home.recapDone){ home.recapDone = true; return chapter(() => { S.lastVisit = visitSnap(); save(); if (storyDue()) storyTime(() => home()); else home(); }); }
   if (!S.lastVisit){ S.lastVisit = visitSnap(); save(); }
-  if (rabbitDue() && !home.rabbitShown){ home.rabbitShown = true; return rabbitNews(() => home()); }   // the Rabbit's news, if today's chapter has already been seen
+  if (rabbitDue() && !home.rabbitShown){ home.rabbitShown = true; return rabbitNews(() => home()); }
+  if (home.effortDay !== today()){ home.effortDay = today();   // once a day: did he do his 7 minutes?
+    const ef = checkEffort();
+    if (ef){ save();
+      if (ef.fish || ef.words) return celebrateAll([{ kicker:'WHILE YOU WERE AWAY', art:cimg(MIMG.smug, '', 110, 'The Mirror'), title:'The Mirror trained!', sound:'page', tune:'lose',
+        sub:'You missed ' + ef.missed + ' day' + (ef.missed === 1 ? '' : 's') + '. The Mirror gained ' + ef.fish + ' fish and ' + ef.words + ' word' + (ef.words === 1 ? '' : 's') + '.',
+        line:'Seven minutes on 5 days a week keeps him away. Your next full match earns ⭐ DOUBLE FISH.', button:'Get him back!' }], () => home());
+      toast(ef.missed === 1 && !ef.paid ? 'You missed a day: one of your 2 free days this week. ⭐ Double fish on your next full match!' : 'You missed ' + ef.missed + ' days. ⭐ Double fish on your next full match!'); } }   // the Rabbit's news, if today's chapter has already been seen
   if (home.prizeShowing && !document.querySelector('.celeb')) home.prizeShowing = false;   // a party closed with End
   const pz = home.prizeShowing ? [] : prizeParties();
   { const nb = checkBadges(); if (nb.length){ save(); const msg = '🏅 New badge: ' + nb.map(b => b.n).join(', '); if (pz.length) home.badgeMsg = msg; else toast(msg); } }   // catch up on badges earned in an unfinished match
@@ -150,6 +160,28 @@ function rabbitNews(finish){
   const sl = rabbitSlides();
   reel([sl[0], end => { const el = sl[1](); el.append(h('button', { class:'cta', type:'button', onclick:() => { SND.fx('whistle'); end(); } }, 'Let’s get them back 🥕')); return el; }], finish,
     { label:'Breaking news', tag:'BREAKING NEWS', tune:'news', splash:h('div', { class:'chapter', text:'🚨 BREAKING NEWS' }), ticker:'BREAKING NEWS · RABBIT SPOTTED NEAR THE WORD STORE · NEW WORDS FOUND · CARROTS AT RISK · ' });
+}
+/* ---------- the Mirror's secret training: a one-off twist, plus Giles's new 5-days-a-week rule ---------- */
+function mirrorTwist(finish){
+  screen = 'chapter';
+  const apply = () => { if (S.twist1) return; const c = raceCaps(), f0 = S.race.mf, m0 = S.race.mm; S.twist1 = today();
+    S.race.mf = Math.max(S.race.mf, c.A + TWIST_FISH); S.race.mm = Math.max(S.race.mm, Math.min(c.T - 1, c.aM + TWIST_WORDS)); raceFix();
+    S.effort = S.effort || { from:addDays(today(), 1), checked:today(), miss:{}, pen:{} }; S.effort.pen = S.effort.pen || {}; S.effort.pen.twist = [S.race.mf - f0, S.race.mm - m0, DEV_ID];   // two devices showing it before a sync only count it once
+    save(); };
+  reel([
+    () => { apply(); const fa = S.race.mf - S.points, wa = S.race.mm - masteredCount();
+      return h('div', {}, h('div', { class:'chapter', text:'🚨 BREAKING NEWS' }),
+        h('h2', {}, 'The Mirror’s ', h('em', { text:'secret training' })),
+        h('p', { text:'While nobody was looking, the Mirror trained every single night with a torch and a stopwatch. He has caught up. And overtaken.' }),
+        h('p', { class:'big', text:'🐟 ' + fa + ' fish ahead · 📚 ' + wa + ' word' + (wa === 1 ? '' : 's') + ' ahead' }),
+        sayBlock('rival', 'Did you miss me? I didn’t miss you. I was too busy WINNING.', MIMG.smug),
+        sayBlock('com', 'He has been practising. In secret. I am annoyed. Slightly.', IMG.ask)); },
+    end => h('div', {}, h('h2', {}, 'Giles’s ', h('em', { text:'new rule' })),
+      h('p', { text:'Play for at least 7 minutes on 5 days every week. Miss more than 2 days in a week and the Mirror trains while you are away: more fish and more words for him.' }),
+      h('p', { class:'big', text:'⭐ Missed a day? Your first full match back earns DOUBLE FISH.' }),
+      sayBlock('com', 'Seven minutes. That is shorter than a cartoon. We can do this. Leader of the Puffin Community does not win itself.', IMG.hello),
+      h('button', { class:'cta', type:'button', onclick:() => { SND.fx('whistle'); end(); } }, 'Let’s get him back! 🐟'))
+  ], finish, { label:'Breaking news', tag:'BREAKING NEWS', tune:'news', splash:h('div', { class:'chapter', text:'🚨 BREAKING NEWS' }), ticker:'BREAKING NEWS · MIRROR TAKES THE LEAD · SECRET TRAINING REVEALED · GILES ANNOUNCES NEW RULE · ' });
 }
 /* the daily chapter: shows itself on the first visit of a new day */
 function chapter(finish){
@@ -375,6 +407,8 @@ function grownups(){
       sw('sw-mv', S.settings.mvoice !== false, 'The Mirror’s voice', 'The recorded Mirror lines.', v => { S.settings.mvoice = v; if (!v) VOICE.stop(); save(); grownups(); }),
       remindBlock(),
       sw('sw-music', S.settings.music, 'Music', 'Story fanfare, chapter sting, crowning anthem, match groove.', v => { S.settings.music = v; if (v) S.settings.sound = true; save(); grownups(); if (!v){ SND.stop(); SND.loop(false); } else { SND.prime(); SND.tune('win'); } }),
+      (() => { const n = activeDaysThisWeek(), mins = Math.floor(playSecs(today()) / 60);
+        return h('div', { class:'set' }, h('div', { class:'lbl' }, h('b', { text:'Effort this week' }), h('span', { class:'small', text:n + ' of 5 days so far with 7+ minutes · today ' + mins + ' min. Miss more than 2 days in a week (Mon–Sun) and the Mirror gains ' + MISS_FISH + ' fish and ' + MISS_WORDS + ' word per extra missed day. First full match back after a missed day: double fish.' }))); })(),
       h('div', { class:'set' }, h('div', { class:'lbl' }, h('b', { text:'Pie the Mirror' }), h('span', { class:'small muted', text:'Once a day, after the daily goal: 6 splats or 2 minutes. Sessions today: ' + pieUsed() + ' of ' + pieAllowed() + '.' })),
         h('button', { class:'btn alt small', type:'button', onclick:() => { S.pieBonus = { d:today(), n:((S.pieBonus && S.pieBonus.d === today()) ? S.pieBonus.n : 0) + 1 }; save(); toast('Extra pie session added for today'); grownups(); } }, '🥧 Extra session today')),
       h('div', { class:'set' }, h('div', { class:'lbl' }, h('b', { text:'Previews' }), h('span', { class:'small muted', text:'These do not change any progress.' }))),
@@ -443,7 +477,7 @@ function grownups(){
       h('p', {}, h('b', { text:'Wobbly: ' }), 'a mastered word that is missed stops counting until he gets it right again; two misses and it must be re-earned.'),
       h('p', {}, h('b', { text:'Vocabulary book: ' }), 'a miss or “not sure” asks him to write the word down before carrying on. At full time a Book check shows the meaning and he types the word from his book (+1 fish each). Written words come first in the next match.'),
       h('p', {}, h('b', { text:'Custard: ' }), 'a pot for every 5 in a row. Just for fun.'),
-      h('p', {}, h('b', { text:'The Mirror: ' }), 'guesses every question, steered so he is never more than ' + LEAD_CAP + ' fish or ' + MAST_CAP + ' word ahead and always loses at the end. ' + S.name + '’s score is never adjusted.'),
+      h('p', {}, h('b', { text:'The Mirror: ' }), 'plays along every question but his own play never takes him more than ' + LEAD_CAP + ' fish ahead or past ' + S.name + ' on words. When ' + S.name + ' misses more than 2 days in a week (under 7 minutes) he trains: up to ' + BOOST_FISH + ' fish and ' + BOOST_WORDS + ' words ahead, which ' + S.name + ' wins back by playing. In the last ' + END_ZONE + ' words he always falls behind, so Cuffin wins. ' + S.name + '’s own score is never reduced.'),
       h('p', { class:'muted', text:'For a final check, switch hints off in Play.' })));
   } else {
     const nameIn = h('input', { class:'fld', id:'namein', type:'text', value:S.name, style:'max-width:180px', onchange:e => { S.name = e.target.value.trim() || 'Aaron'; save(); toast('Name saved'); } });

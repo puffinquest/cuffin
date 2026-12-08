@@ -78,7 +78,7 @@ const setBase = v => { try { localStorage.setItem(BASEKEY, String(v || 0)); } ca
 /* what the family copy looked like when this device last agreed with it: lets a merge add up both devices' gains */
 const BASESKEY = KEY + '-basestate';
 const getBaseState = () => { try { return JSON.parse(localStorage.getItem(BASESKEY) || 'null'); } catch (e) { return null; } };
-function setBaseAll(o){ setBase(o.upd || 0); try { localStorage.setItem(BASESKEY, JSON.stringify({ points:o.points || 0, custard:o.custard || 0, stats:o.stats || {}, race:{ mf:(o.race || {}).mf || 0, mm:(o.race || {}).mm || 0 }, tstat:o.tstat || {}, carrots:o.carrots || 0, prizes:(o.prizes || []).map(p => ({ at:p.at, text:p.text || '' })) })); } catch (e) {} }
+function setBaseAll(o){ setBase(o.upd || 0); try { localStorage.setItem(BASESKEY, JSON.stringify({ points:o.points || 0, custard:o.custard || 0, stats:o.stats || {}, race:{ mf:(o.race || {}).mf || 0, mm:(o.race || {}).mm || 0 }, pen:(o.effort || {}).pen || {}, tstat:o.tstat || {}, carrots:o.carrots || 0, prizes:(o.prizes || []).map(p => ({ at:p.at, text:p.text || '' })) })); } catch (e) {} }
 const roundKey = x => x.id || (x.d + '|' + x.a + '|' + x.r + '|' + x.n);
 /* two devices played while apart: add up what each one gained since they last agreed, so no answers are lost */
 function mergeStates(a, b, base){
@@ -87,7 +87,11 @@ function mergeStates(a, b, base){
   const add = (av, bv, bs) => Math.max(0, base ? (bv || 0) + (av || 0) - (bs || 0) : Math.max(av || 0, bv || 0));
   for (const k in (r.prog || {})){ const x = r.prog[k], y = o.prog[k]; if (!y || (x.seen || 0) > (y.seen || 0)) o.prog[k] = x; }
   o.points = add(a.points, r.points, base && base.points); o.custard = add(a.custard, r.custard, base && base.custard); { const P = Object.assign({}, r.practice || {}); for (const [k, v] of Object.entries(a.practice || {})) if (!P[k] || (v.u || 0) >= (P[k].u || 0)) P[k] = v; o.practice = P; }   // newest change to each marked word wins
-  o.rabbitLocks = Math.max(a.rabbitLocks || 0, r.rabbitLocks || 0); if (r.rabbitLock && (!a.rabbitLock || r.rabbitLock.d > a.rabbitLock.d)) o.rabbitLock = r.rabbitLock; o.rtrophy = Object.assign({}, r.rtrophy || {}, a.rtrophy || {});
+  { const P = {}; for (const src of [r.playSec || {}, a.playSec || {}]) for (const [d, devs] of Object.entries(src)) { P[d] = P[d] || {}; for (const [k, v] of Object.entries(devs || {})) P[d][k] = Math.max(P[d][k] || 0, v || 0); } o.playSec = P; }   // each device's own minutes, kept
+  if (a.effort || r.effort){ const ea = a.effort || r.effort, er = r.effort || ea, miss = Object.assign({}, er.miss || {}); for (const [w, n] of Object.entries(ea.miss || {})) miss[w] = Math.max(miss[w] || 0, n); o.effort = { from:ea.from < er.from ? ea.from : er.from, checked:ea.checked > er.checked ? ea.checked : er.checked, miss, pen:Object.assign({}, er.pen || {}, ea.pen || {}) }; }
+  o.comeback = (a.comeback || '') > (r.comeback || '') ? a.comeback : r.comeback; o.comebackUsed = (a.comebackUsed || '') > (r.comebackUsed || '') ? a.comebackUsed : r.comebackUsed;
+  o.twist1 = a.twist1 || r.twist1;
+    o.rabbitLocks = Math.max(a.rabbitLocks || 0, r.rabbitLocks || 0); if (r.rabbitLock && (!a.rabbitLock || r.rabbitLock.d > a.rabbitLock.d)) o.rabbitLock = r.rabbitLock; o.rtrophy = Object.assign({}, r.rtrophy || {}, a.rtrophy || {});
     o.carrots = base && base.carrots != null ? add(a.carrots, r.carrots, base.carrots) : Math.max(a.carrots || 0, r.carrots || 0);
   o.stats = o.stats || {};
   for (const k of new Set(Object.keys(r.stats || {}).concat(Object.keys(a.stats || {})))){
@@ -95,6 +99,8 @@ function mergeStates(a, b, base){
   }
   o.race = o.race || {};
   for (const k of ['mf', 'mm']) o.race[k] = add((a.race || {})[k], (r.race || {})[k], base && (base.race || {})[k]);
+  if (base){ const pa = (a.effort || {}).pen || {}, pr = (r.effort || {}).pen || {}, pb = base.pen || {};   // the same missed day (or the twist) charged on both devices since the last sync: count it once
+    for (const d of Object.keys(pa)) if (pr[d] && !pb[d] && pa[d][2] !== pr[d][2]){ o.race.mf = Math.max(0, o.race.mf - Math.min(pa[d][0], pr[d][0])); o.race.mm = Math.max(0, o.race.mm - Math.min(pa[d][1], pr[d][1])); } }
   o.badges = Object.assign({}, r.badges || {}, o.badges || {});
   const hist = {}; (r.history || []).concat(o.history || []).forEach(x => { const c = hist[x.d]; if (!c || (x.p || 0) >= (c.p || 0)) hist[x.d] = x; });
   o.history = Object.values(hist).sort((x, y) => x.d < y.d ? -1 : 1).slice(-400);
@@ -347,6 +353,7 @@ function rankInfo(m){ const t = ranks(); let i = 0; while (i+1 < t.length && t[i
    never more than LEAD_CAP fish or MAST_CAP words ahead, never every word, and in the last END_ZONE words
    he must stay strictly behind. Aaron's own scoring is never touched. */
 const LEAD_CAP = 3, MAST_CAP = 0, END_ZONE = 10;
+const BOOST_FISH = 60, BOOST_WORDS = 8;   // how far ahead the Mirror can get from training (Aaron away / the secret-training twist); his own play never takes him past LEAD_CAP / MAST_CAP
 const MC = { base:.6, slope:.08, catchStart:3, catchStep:3, catchMax:4 };
 function raceCaps(){
   const T = mainItems().length, aM = masteredCount(), A = S.points, end = T - aM <= END_ZONE;
@@ -370,13 +377,45 @@ function mirrorTry(gain){
 }
 const mirrorGain = type => 1 + (S.race.ms >= 2 ? 1 : 0) + (type === 'spell' || type === 'scram' || type === 'hear' ? 1 : 0);
 function mirrorMastery(ok){
-  const r = S.race, c = raceCaps();
+  const r = S.race, c = raceCaps(), mm0 = r.mm;
   const day2 = (S.history || []).some(x => x.d < today());
   if (ok && day2 && r.mm < c.aM && Math.random() < Math.max(.05, Math.min(.6, .12 + .1 * (c.aM - r.mm - 1)))) r.mm++;   // the Mirror trails Aaron on words, and catches up slowly
-  else if (!ok && r.mm > c.aM && Math.random() < .5) r.mm--;
-  r.mm = Math.max(0, Math.min(r.mm, raceCaps().mastMax));
+  r.mm = Math.max(0, Math.min(r.mm, Math.max(c.mastMax, mm0)));   // his own play never takes him past Aaron; a lead from training stays until Aaron earns it back
+  if (c.end) r.mm = Math.min(r.mm, Math.max(0, c.aM - 1));
 }
-function raceFix(){ const c = raceCaps(); S.race.mf = Math.min(S.race.mf, c.A + LEAD_CAP); if (c.end) S.race.mf = Math.min(S.race.mf, Math.max(0, c.A - 1)); S.race.mm = Math.min(S.race.mm, c.mastMax); }
+function raceFix(){ const c = raceCaps(); S.race.mf = Math.min(S.race.mf, c.A + BOOST_FISH); if (c.end) S.race.mf = Math.min(S.race.mf, Math.max(0, c.A - 1)); S.race.mm = Math.max(0, Math.min(S.race.mm, c.end ? c.aM - 1 : Math.min(c.T - 1, c.aM + BOOST_WORDS))); }   // in the last END_ZONE words Aaron is always ahead, so Cuffin always wins
+/* ---------- effort: at least 7 minutes on 5 days a week, or the Mirror trains while Aaron is away ---------- */
+const ACTIVE_SECS = 420, FREE_MISSES = 2, MISS_FISH = 15, MISS_WORDS = 1, TWIST_FISH = 30, TWIST_WORDS = 5;
+const DEV_ID = (() => { try { let d = localStorage.getItem('cuffin-dev'); if (!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('cuffin-dev', d); } return d; } catch (e) { return 'dev'; } })();
+const weekOf = d => { const x = parseD(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dstr(x); };   // the Monday (local dates, like the rest of the game)
+function addPlay(sec){   // time spent answering, per device per day (devices are added together)
+  if (!(sec > 0)) return;
+  const d = today(); S.playSec = S.playSec || {}; const day = S.playSec[d] = S.playSec[d] || {};
+  day[DEV_ID] = Math.round((day[DEV_ID] || 0) + Math.min(60, sec));   // at most a minute per question, so leaving it open doesn't count
+}
+const playSecs = d => Object.values((S.playSec || {})[d] || {}).reduce((a, b) => a + (+b || 0), 0);
+const activeDaysThisWeek = () => { const w = weekOf(today()); let n = 0; for (let d = w; d <= today(); d = addDays(d, 1)) if (playSecs(d) >= ACTIVE_SECS) n++; return n; };
+function checkEffort(){   // once a day: count finished days since the last check that had under 7 minutes
+  const t = today();
+  if (S.effort && t < S.effort.checked) return null;   // the clock went backwards: don't count days twice
+  if (!S.effort){ S.effort = { from:addDays(t, 1), checked:t, miss:{}, pen:{} }; return null; }   // starts counting tomorrow
+  raceFix();   // start from a capped race, so each penalty records only what it really added
+  const e = S.effort; let missed = 0, paid = 0, fish = 0, words = 0;
+  for (let d = e.checked; d < t; d = addDays(d, 1)){
+    if (d < e.from || playSecs(d) >= ACTIVE_SECS) continue;
+    missed++; const w = weekOf(d); e.miss[w] = (e.miss[w] || 0) + 1;
+    if (e.miss[w] > FREE_MISSES) paid++;
+    if (e.miss[w] > FREE_MISSES && !(e.pen || {})[d]){ const f0 = S.race.mf, m0 = S.race.mm; S.race.mf += MISS_FISH; S.race.mm += MISS_WORDS; raceFix();
+      const df = S.race.mf - f0, dw = S.race.mm - m0; fish += df; words += dw; e.pen = e.pen || {}; e.pen[d] = [df, dw, DEV_ID]; }   // what it really cost, after the caps
+  }
+  e.checked = t;
+  for (const w of Object.keys(e.miss)) if (w < addDays(weekOf(t), -35)) delete e.miss[w];
+  for (const d of Object.keys(e.pen || {})) if (d !== 'twist' && d < addDays(t, -35)) delete e.pen[d];
+  if (S.playSec) for (const d of Object.keys(S.playSec)) if (d < addDays(t, -35)) delete S.playSec[d];
+  if (missed) S.comeback = t;   // first full match back: double fish
+  return missed ? { missed, paid, fish, words } : null;
+}
+const comebackDue = () => (S.comeback || '') > (S.comebackUsed || '');
 const allDone = () => { const T = mainItems().length; return T > 0 && masteredCount() >= T; };
 function misspell(w){
   const s = [...w], V = 'aeiou', tries = [
@@ -545,6 +584,7 @@ function startRound2(kind){
   else R = newRound(shuffle(first).concat(rest), kind);
   R.queue.forEach(it => { if (prac.includes(it.w)){ const p = S.practice[pk(it.w)]; it.prac = pracSteps(it.w)[Math.min(PRAC_STEPS - 1, p.st || 0)]; } });
   R.rank0 = rankInfo(masteredCount()).i; R.lastD = S.points - S.race.mf; R.badges0 = Object.keys(S.badges || {}).length;
+  if (kind !== 'rabbit' && comebackDue()) R.comeback = true;
   SND.prime(); SND.fx('whistle'); SND.loop(true);
   if (Math.random() < .5) VOICE.later('c04', 600);
   question();
@@ -623,6 +663,7 @@ function scoreItem(item, q, ok, fishDone, hinted){
   const was = isMasteredRec(r) || !!(r.m && r.wob), spellish = q.type === 'spell' || q.type === 'scram' || q.type === 'hear';
   let pts = 0, note = null, line, lock = null, custard = false;
   const rabbit = isRabbitWord(q.w); R.lastCarrot = 0;
+  if (R.qAt){ addPlay((performance.now() - R.qAt) / 1000); R.qAt = 0; }
   pracResult(item, ok, hinted);
   S.stats.answered += 1;
   if (R.kind !== 'rabbit'){ S.race.ra = (S.race.ra == null ? .6 : S.race.ra) * .9 + (ok ? .1 : 0);
@@ -657,7 +698,7 @@ function scoreItem(item, q, ok, fishDone, hinted){
     else note = 'It stays on the tricky list for now.';
   }
   if (R.kind === 'rabbit'){ pts = 0; }   // the Rabbit match is for carrots: the fish race with the Mirror is not affected
-  else if (fishDone != null) pts = fishDone; else { R.points += pts; S.points += pts; }
+  else if (fishDone != null) pts = fishDone; else { if (R.comeback) pts *= 2; R.points += pts; S.points += pts; }   // comeback bonus: double fish
   schedule(r, ok, hinted && ok);
   { if (!S.tstatFrom) S.tstatFrom = today(); S.tstat = S.tstat || {}; const ts = S.tstat[q.type] || (S.tstat[q.type] = [0, 0]); ts[1]++; if (ok) ts[0]++; }
   raceFix();

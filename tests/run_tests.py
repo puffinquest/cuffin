@@ -94,6 +94,7 @@ def existing_player(pg):
       });
       const last = SCHOOL_PACKS[SCHOOL_PACKS.length - 1].d;
       S.rabbitNews = { d:last, on:today(), v:2 }; S.book = { next:[] }; S.settings.sound = true;
+      S.twist1 = today(); S.effort = { from:today(), checked:today(), miss:{} };   // the Mirror twist has its own test
       localStorage.setItem(KEY, JSON.stringify(S)); return 1; })()""")
     pg.reload(); pg.wait_for_timeout(2500)
     clear_overlays(pg); ev(pg, 'home(); 1'); pg.wait_for_timeout(500)
@@ -282,7 +283,77 @@ def run(browser, url):
     ev(pg, "VOICE.stop(); window.Audio = window.__A0; 1")
     clear_overlays(pg); ev(pg, 'home(); 1')
 
-    print('\n7. Rabbit news for a new spelling list')
+    print('\n7. The Mirror: secret-training twist and the 5-days-a-week rule')
+    before = json.loads(ev(pg, 'JSON.stringify({ A:S.points, mf:S.race.mf, aM:masteredCount(), mm:S.race.mm })'))
+    ev(pg, 'delete S.twist1; home.twistShown = false; home.recapDone = false; S.lastVisit = Object.assign({}, S.lastVisit || visitSnap(), { d:addDays(today(), -1) }); save(); home(); 1')   # a new day: the twist is the opening story
+    seen = False
+    for _ in range(20):
+        pg.wait_for_timeout(500)
+        if pg.locator('.ball').count(): pg.locator('.ball').first.dispatch_event('click')
+        if 'SECRET TRAINING' in pg.locator('body').inner_text().upper(): seen = True; break
+    check('the secret-training news shows once', ev(pg, 'screen') == 'chapter' and seen, ev(pg, 'screen'))
+    if pg.locator('.ball').count(): pg.locator('.ball').dispatch_event('click'); pg.wait_for_timeout(800)
+    check('the twist replaces that day\'s chapter as the opening story', 'MATCH REPORT' not in pg.locator('body').inner_text().upper() and ev(pg, 'home.recapDone') is True)
+    tw = json.loads(ev(pg, 'JSON.stringify({ A:S.points, mf:S.race.mf, aM:masteredCount(), mm:S.race.mm, t:!!S.twist1 })'))
+    check('after the twist the Mirror is 30+ fish ahead', tw['t'] and tw['mf'] - tw['A'] >= 30, tw)
+    check('after the twist the Mirror is ahead on words', tw['mm'] > tw['aM'], tw)
+    pg.reload(); pg.wait_for_timeout(2500); clear_overlays(pg); ev(pg, 'home(); 1'); pg.wait_for_timeout(600)
+    again = json.loads(ev(pg, 'JSON.stringify({ mf:S.race.mf, mm:S.race.mm, scr:screen })'))
+    check('the twist happens only once', again['mf'] == tw['mf'] and again['mm'] == tw['mm'] and 'SECRET TRAINING' not in pg.locator('body').inner_text().upper(), again)
+    clear_overlays(pg); ev(pg, 'R = null; home.recapDone = true; S.lastVisit = visitSnap(); save(); home(); 1'); pg.wait_for_timeout(500)
+    lead0 = tw['mf'] - tw['A']
+    ev(pg, r"""(() => { window.__guess = 0; new MutationObserver(() => { if (/Mirror: “[^”]*” [✓✗]/.test(document.body.innerText) || document.querySelector('.mtag')) window.__guess++; }).observe(document.body, { childList:true, subtree:true, characterData:true }); return 1; })()""")   # after the reload
+    secs0 = ev(pg, 'playSecs(today())')
+    log, end, rab = play(pg, 'mixed')
+    st = json.loads(ev(pg, 'JSON.stringify({ A:S.points, mf:S.race.mf })'))
+    check("the Mirror's own play doesn't grow his training lead (Aaron wins it back)", st['mf'] - st['A'] <= lead0, (lead0, st))
+    check('time spent answering is counted', ev(pg, 'playSecs(today())') > secs0, (secs0, ev(pg, 'playSecs(today())')))
+    check("answer screens don't show the Mirror's guesses", ev(pg, 'window.__guess') == 0, ev(pg, 'window.__guess'))
+    clear_overlays(pg); ev(pg, 'home(); 1'); pg.wait_for_timeout(500)
+    eff = json.loads(ev(pg, r"""JSON.stringify((() => {
+      const save0 = { e:S.effort, p:S.playSec, mf:S.race.mf, mm:S.race.mm, A:S.points, cb:S.comeback, cu:S.comebackUsed };
+      S.race.mf = S.points - 50; S.race.mm = Math.max(0, masteredCount() - 20);   // start well behind, so caps don't hide the numbers
+      const mf0 = S.race.mf, mm0 = S.race.mm;
+      S.effort = { from:'2026-01-05', checked:'2026-01-05', miss:{} }; S.playSec = { '2026-01-05':{ a:300, b:200 }, '2026-01-09':{ a:100 } };
+      SIMDAY = '2026-01-10'; const r1 = checkEffort(); const r1b = checkEffort();
+      const mf1 = S.race.mf, mm1 = S.race.mm;
+      SIMDAY = '2026-01-13'; const r2 = checkEffort();
+      const out = { r1, r1b, r2, df1:mf1 - mf0, dw1:mm1 - mm0, df2:S.race.mf - mf1, comeback:comebackDue() };
+      SIMDAY = null; S.effort = save0.e; S.playSec = save0.p; S.race.mf = save0.mf; S.race.mm = save0.mm; S.comeback = save0.cb; S.comebackUsed = save0.cu;
+      return out; })())"""))
+    check('two devices are added together for the 7 minutes (300s + 200s = active)', eff['r1'] and eff['r1']['missed'] == 4, eff)
+    check('missing 4 days in a week: 2 free, 2 cost 15 fish + 1 word each', eff['df1'] == 30 and eff['dw1'] == 2, eff)
+    check('checking twice on the same day changes nothing', eff['r1b'] is None, eff)
+    check('next week starts fresh (Mon miss is free, last weekend still counted)', eff['r2'] and eff['r2']['missed'] == 3 and eff['df2'] == 30, eff)
+    check('a missed day earns the double-fish comeback', eff['comeback'], eff)
+    cb = json.loads(ev(pg, r"""JSON.stringify((() => { S.comeback = today(); S.comebackUsed = ''; R = null; startRound2('mixed'); const on = !!R.comeback; R = null; startRound2('rabbit'); const rab = !!R.comeback; R = null; document.querySelectorAll('.celeb,.stopov,.sheet,.scrim').forEach(e => e.remove()); home(); return { on, rab }; })())"""))
+    check('comeback bonus is on for the next Kick Off (not Rabbit matches)', cb['on'] and not cb['rab'], cb)
+    log, end, rab = play(pg, 'mixed')
+    check('the comeback bonus is used up after one full match', end not in ('summary', 'ceremony') or not ev(pg, 'comebackDue()'), (end, ev(pg, 'S.comeback'), ev(pg, 'S.comebackUsed')))
+    clear_overlays(pg); ev(pg, 'home(); 1'); pg.wait_for_timeout(500)
+    endz = json.loads(ev(pg, r"""JSON.stringify((() => { const s0 = JSON.stringify(S.prog); mainItems().forEach(x => Object.assign(rec(x), { seen:5, right:5, streak:4, m:true, wob:false, md:today() })); S.race.mf = S.points + 60; S.race.mm = masteredCount() + 8; raceFix(); const o = { A:S.points, mf:S.race.mf, aM:masteredCount(), mm:S.race.mm }; S.prog = JSON.parse(s0); return o; })())"""))
+    check('in the final words Aaron is always ahead, so Cuffin wins', endz['mf'] < endz['A'] and endz['mm'] < endz['aM'], endz)
+    m = json.loads(ev(pg, r"""JSON.stringify((() => { const a = JSON.parse(JSON.stringify(S)), r = JSON.parse(JSON.stringify(S)); a.playSec = { '2026-02-02':{ ipad:200 } }; r.playSec = { '2026-02-02':{ phone:250 } }; a.effort = { from:'2026-01-01', checked:'2026-02-03', miss:{ '2026-02-02':1 } }; r.effort = { from:'2026-01-05', checked:'2026-02-01', miss:{ '2026-02-02':2 } }; const o = mergeStates(a, r, null); return { p:o.playSec['2026-02-02'], e:o.effort }; })())"""))
+    check('syncing keeps both devices\' minutes and the latest effort check', m['p'] == {'ipad':200, 'phone':250} and m['e']['checked'] == '2026-02-03' and m['e']['miss']['2026-02-02'] == 2, m)
+    dd = json.loads(ev(pg, r"""JSON.stringify((() => {
+      const keep = JSON.stringify(S); S.race.mf = S.points - 50; S.race.mm = Math.max(0, masteredCount() - 20);
+      S.effort = { from:'2026-03-02', checked:'2026-03-02', miss:{}, pen:{} }; S.playSec = {};
+      const base = JSON.parse(JSON.stringify(S)); base.pen = {};
+      SIMDAY = '2026-03-06'; checkEffort(); const a = JSON.parse(JSON.stringify(S));
+      S = JSON.parse(JSON.stringify(base)); delete S.pen; checkEffort(); const r = JSON.parse(JSON.stringify(S)); for (const k in r.effort.pen) r.effort.pen[k][2] = 'other-device';
+      const o = mergeStates(a, r, base);
+      const same = mergeStates(a, JSON.parse(JSON.stringify(a)), base);   // the same device's charge seen on both sides (an upload that timed out): kept
+      S = JSON.parse(JSON.stringify(a)); SIMDAY = '2026-03-04'; const back = checkEffort(); SIMDAY = '2026-03-06'; const fwd = checkEffort();
+      const out = { one:a.race.mf - base.race.mf, merged:o.race.mf - base.race.mf, onew:a.race.mm - base.race.mm, mergedw:o.race.mm - base.race.mm, back, fwd, mfAfter:S.race.mf - a.race.mf, same:same.race.mf - base.race.mf };
+      SIMDAY = null; S = JSON.parse(keep); return out; })())"""))
+    check('two devices charging the same missed days before a sync: counted once', dd['one'] == 30 and dd['merged'] == 30 and dd['mergedw'] == dd['onew'], dd)
+    check('the same device\'s charge seen twice is not taken back', dd['same'] >= 30, dd)
+    check("a clock going backwards doesn't charge days twice", dd['back'] is None and dd['mfAfter'] == 0, dd)
+    nw = ev(pg, r"""(() => { const keep = JSON.stringify(S); S.effort = { from:today(), checked:today(), miss:{} }; S.rabbitNews = Object.assign({}, S.rabbitNews || {}, { on:today() }); home(); document.querySelectorAll('.celeb,.stopov,.sheet,.scrim').forEach(e => e.remove()); S.points = 0; S.prog = {}; delete S.twist1; home.twistShown = false; home(); const out = screen !== 'chapter' && !!S.twist1 ? true : screen + ' ' + S.twist1; S = JSON.parse(keep); home(); return out; })()""")
+    check('a brand-new player never sees the secret-training twist', nw is True, nw)
+    clear_overlays(pg); ev(pg, 'home(); 1')
+
+    print('\n8. Rabbit news for a new spelling list')
     ev(pg, "S.rabbitNews = { d:'2000-01-01', on:'2000-01-01', v:2 }; save(); home.rabbitShown = false; 1")
     pg.reload(); pg.wait_for_timeout(2500)
     clear_overlays(pg)   # the test copy has no family code, so a "join the family" sheet opens first; Aaron's devices are already joined

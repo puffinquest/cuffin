@@ -87,7 +87,7 @@ function led(mini, label){
 /* ---------- a question ---------- */
 function question(){
   if (R.idx >= R.queue.length) return finishRound();
-  R.lastCarrot = 0;
+  R.lastCarrot = 0; R.qAt = performance.now();   // time spent answering counts towards the day's 7 minutes
   screen = 'round';
   const item = R.queue[R.idx];
   const q = makeQuestion(item); item.lastType = q.type;
@@ -103,11 +103,10 @@ function question(){
     put(pipsEl, R.queue.map((it, i) => h('i', { class: i === R.idx ? 'now' : R.results[i] === 'ok' ? 'ok' : R.results[i] === 'bad' ? 'no' : '' })));
     qn.textContent = (R.idx + 1) + '/' + R.queue.length;
   }
-  const setStrip = (cls, label) => put(strip, h('span', { text:label }), hintsOn ? null : h('span', { class:'tm', text:'TEST MODE' }), item.retry ? h('span', { class:'tm', text:'SECOND GO' }) : null) || (strip.className = 'strip ' + (cls || ''));
+  const setStrip = (cls, label) => put(strip, h('span', { text:(R.comeback && !/DOUBLE FISH/.test(label) ? '⭐ DOUBLE FISH · ' : '') + label }), hintsOn ? null : h('span', { class:'tm', text:'TEST MODE' }), item.retry ? h('span', { class:'tm', text:'SECOND GO' }) : null) || (strip.className = 'strip ' + (cls || ''));
   const cue = line => h('div', { class:'cue' }, cimg(IMG.ask, '', 30, ''), h('span', { text:line }));
   const goNext = () => { closeSheet(); R.idx++; question(); };
   const lastQ = () => R.idx >= R.queue.length - 1;
-  const mtag = () => h('span', { class:'mtag', text:'MIRROR' });
   const hintBtn = (label, fn) => hintsOn ? h('button', { class:'hintbtn', type:'button', onclick:e => { if (done) return; hinted = true; SND.fx('peek'); e.currentTarget.remove(); fn(); } }, icon('bulb'), label) : null;
   const RABBIT_MISS = ['Oi! That was MY carrot.', 'Grr. Lucky guess.', 'Hmph. I meant to drop that one.', 'No fair. You’ve been practising.', 'My carrots! Give them back!', 'I’ll get you next time. Probably.'];
   const RABBIT_GLOAT = ['Hee hee. Told you they were tricky.', 'Snigger. One step closer to the gate.', 'Ha! That one’s mine.', 'Hee hee. Carrot for me.', 'Oops! The gate creaks open a little.'];
@@ -139,11 +138,9 @@ function question(){
     else if (Math.random() < 1 / 3) cv = o.ok ? VOICE.pick('c05', 'c06') : VOICE.pick('c07', 'c08');
     if (mir && !mir.sat && !drama){
       if (o.custard && Math.random() < .5) mv = VOICE.pick('m06');
-      else if (!cv && Math.random() < .25) mv = mir.ok ? VOICE.pick('m02', 'm03') : VOICE.pick('m04', 'm05');
     }
     if (cv && !drama){ o.line = VO[cv]; } if (cv){ VOICE.later(cv, 1000); }
     if (mv) VOICE.later(mv, cv ? 1200 : 1000);
-    if (mir && !mir.sat && !mv) setTimeout(() => SND.fx(mir.ok ? 'mRight' : 'mWrong'), 900);
     const goOn = o.lock === 'mastered' ? () => { closeSheet(); celebrateMastered(q.w, o.next); } : o.next;
     const nb = h('button', { class:'btn wide', type:'button', onclick:() => { SND.fx('tap'); goOn(); } }, o.nextLabel);
     openSheet([
@@ -156,9 +153,8 @@ function question(){
       o.line ? h('p', { class:'line', text:o.line }) : null,
       noteFor(o.lock, o.custard),
       mir && mir.rab ? h('div', { class:'mline' }, h('span', { class:'rabbitface mini', 'aria-hidden':'true', text:'🐰' }), h('div', { style:'min-width:0' }, h('b', { text:'The Rabbit: ' }), h('span', { class:'q', text: pickOne(o.ok ? RABBIT_MISS : RABBIT_GLOAT) }))) :
-      mir ? h('div', { class:'mline' }, cimg(mir.sat || !mir.ok ? MIMG.sad : MIMG.smug, '', 34, 'The Mirror'),
-        h('div', { style:'min-width:0' }, mir.sat ? h('b', { text:'Mirror sits this one out. ' }) : h('span', {}, h('b', { text:'Mirror: ' }), '“' + mir.guess + '” ' + (mir.ok ? '✓ +' + mir.fish + ' 🐟 ' : '✗ ')),
-          h('span', { class:'q', text: mv ? VO[mv] : drama && drama.mline ? drama.mline : o.custard && !mir.sat ? pickOne(MCUSTARD) : mirrorLine(mir) }))) : null,
+      mir && (drama || mv) ? h('div', { class:'mline' }, cimg(drama && drama.mline ? MIMG.smug : MIMG.sad, '', 34, 'The Mirror'),   // only when the race changes hands (or a voice line plays): no running commentary on his guesses
+        h('div', { style:'min-width:0' }, h('b', { text:'Mirror: ' }), h('span', { class:'q', text: mv ? VO[mv] : drama && drama.mline ? drama.mline : '' }))) : null,
       nb], false);
     setTimeout(() => nb.focus({ preventScroll:true }), 60);
     R.keys = e => { if (e.key === 'Enter' && document.activeElement !== nb) nb.click(); };
@@ -191,7 +187,6 @@ function question(){
       btns.forEach((b, j) => { b.disabled = true; if (q.options[j].ok) b.classList.add('correct'); });
       if (!o.ok) btns[i].classList.add('wrong');
       const mir = mirrorTurn(okM => { const wr = q.options.filter(x => !x.ok); return okM ? q.options.find(x => x.ok).t : wr[rnd(wr.length)].t; });
-      if (!mir.sat) btns.forEach(b => { if (b.dataset.t === mir.guess) b.querySelector('.mk').before(mtag()); });
       const answer = q.type === 'pre' ? h('div', {}, h('p', { class:'line' }, h('b', { text:q.w.w }), ' = ' + meanOf()), h('p', { class:'small', style:'margin-top:3px', text:'💡 ' + q.tip })) : q.type === 'gap' ? h('p', { class:'sentence', style:'font-size:1rem' }, q.gap.before, h('span', { class:'fill', text:q.gap.word }), q.gap.after)
         : h('p', { class:'line' }, h('b', { text:q.w.w }), meanOf() ? ' = ' + meanOf() : '');
       finalize(o.ok, mir, answer);
@@ -363,20 +358,20 @@ function question(){
       rows.answered = true;
       if (n === 1) firstRight = right;
       if (P.role === 'sim'){ g.ps = wd; g.s = ok; } else { g.po = wd; g.o = ok; }
-      if (ok){ S.points += 1; R.points += 1; fishN++; }
+      if (ok){ const f = R.comeback ? 2 : 1; S.points += f; R.points += f; fishN += f; }   // comeback bonus doubles card fish too
       let mir;
       if (!item.retry){
         const t = mirrorTry(1); R.mfish += t.fish; if (P.role === 'sim') mS = t.ok; else mO = t.ok;
         const wr = P.list.filter(x => x !== right);
         mir = { ok:t.ok, fish:t.fish, guess: t.ok ? right : wr[rnd(wr.length)] };
       } else mir = { sat:true };
-      rows.forEach(r => { r.b.disabled = true; if (r.b.dataset.t === right) r.b.classList.add('correct'); if (!mir.sat && r.b.dataset.t === mir.guess) r.b.querySelector('.mk').before(mtag()); });
+      rows.forEach(r => { r.b.disabled = true; if (r.b.dataset.t === right) r.b.classList.add('correct'); });
       if (!ok) btn.classList.add('wrong');
       refresh();
       const answer = mode === 'reverse'
         ? h('p', { class:'line' }, h('b', { text:P.show }), ' is the ', h('span', { class:'role ' + P.role, text:LBL[P.role] }), ' of ', h('b', { text:c.w }), ' = ' + info(c.w).m)
         : h('p', { class:'line' }, h('span', { class:'role ' + P.role, style:'margin-right:6px', text:LBL[P.role] }), h('b', { text:right }), ' = ' + info(right).m);
-      resultSheet({ ok, fish: ok ? 1 : 0, mir, line: ok ? say('right') : null, answer,
+      resultSheet({ ok, fish: ok ? (R.comeback ? 2 : 1) : 0, mir, line: ok ? say('right') : null, answer,
         nextLabel: n === 1 ? 'Part 2: ' + (roleOf(2) === 'sim' ? 'Similar 🤝' : 'Opposite 🔄') : 'See the whole card', next: n === 1 ? () => { closeSheet(); stage(2); } : () => { closeSheet(); review(); } });
     }
     function review(){
@@ -389,7 +384,7 @@ function question(){
       const roles = {}; roles[c.s] = 'sim'; roles[c.p] = 'opp';
       const order = [c.s, c.p].concat(c.o.filter(w => w !== c.s && w !== c.p));
       const rev = mode === 'reverse';
-      put(body, h('div', { class:'banner ' + (ok ? 's1' : 's2'), text: fishN === 2 ? '🐟🐟 Both parts right!' : fishN === 1 ? '🐟 One part right' : '🍽️ No fish this time' }),
+      put(body, h('div', { class:'banner ' + (ok ? 's1' : 's2'), text: (n => n === 2 ? '🐟🐟 Both parts right!' : n === 1 ? '🐟 One part right' : '🍽️ No fish this time')(R.comeback ? fishN / 2 : fishN) + (R.comeback && fishN ? ' ⭐ ×2' : '') }),
         h('div', { class:'review' },
           h('div', { class:'rv' }, h('span', { class:'role', text:'THE WORD' }), h('div', { style:'min-width:0' }, h('div', { class:'w', text:c.w }), h('div', { class:'m', text:info(c.w).m })), h('span')),
           order.map(w => { const right = roles[w], picked = rev ? null : g.ps === w ? 'sim' : g.po === w ? 'opp' : null, good = picked && picked === right, bad = picked && picked !== right;
@@ -411,7 +406,7 @@ function question(){
 
   if (q.type === 'sim') cardFlow();
   else {
-    setStrip(q.type === 'gap' ? 'gap' : q.type === 'scram' ? 'scram' : '', (isRabbitWord(q.w) ? '🐰 RABBIT WORD · ' : '') + TYPE_LABEL[q.type].toUpperCase());
+    setStrip(q.type === 'gap' ? 'gap' : q.type === 'scram' ? 'scram' : '', (R.comeback ? '⭐ DOUBLE FISH · ' : '') + (isRabbitWord(q.w) ? '🐰 RABBIT WORD · ' : '') + TYPE_LABEL[q.type].toUpperCase());
     const lead = item.retry ? say('retry') : R.idx === 0 ? R.hello : pickOne(['Your question.', 'Here it comes.', 'The Mirror is watching.', 'Take your time.', 'Concentrate. Floppy, warm, like custard.']);
     const top = q.type === 'w2m' ? [h('p', { class:'muted', text:'What does this word mean?' }), wordWithSpeak(q.w.w)]
       : q.type === 'm2w' ? [h('p', { class:'muted', text:'Which word means…' }), h('p', { class:'meaning', text:'“' + meanOf() + '”' })]
@@ -474,6 +469,7 @@ function finishRound(){
     if (R.firstTry === R.total && R.total >= 5){ bonus = 3; S.carrots = (S.carrots || 0) + 3; R.carrots = (R.carrots || 0) + 3; S.stats.rperf = (S.stats.rperf || 0) + 1; R.carrotBonus = 3; }
   }
   else if (R.firstTry === R.total && R.total >= 5){ bonus = 3; R.points += bonus; S.points += bonus; S.stats.perfect++; }
+  if (R.comeback) S.comebackUsed = today();   // the double-fish match is done
   if (R.firstTry >= R.total && R.mfish >= R.points){ const cut = R.mfish - Math.max(0, R.points - 1); R.mfish -= cut; S.race.mf = Math.max(0, S.race.mf - cut); }   // all right first time: the round is always his
   else if (R.firstTry >= R.total){ const over = (S.points - S.race.mf) - Math.round(leadTarget()), room = R.points - 1 - R.mfish; if (over > 0 && room > 0){ const t = Math.min(over, room); R.mfish += t; S.race.mf += t; } }   // perfect round, already well clear: he still wins it, but the lead grows slowly
   raceFix();

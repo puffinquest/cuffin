@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const APPV = "c39b48196b";
+const APPV = "1febb7e721";
 /* ---------- tiny DOM helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 function h(tag, props, ...kids){
@@ -700,7 +700,7 @@ const setBase = v => { try { localStorage.setItem(BASEKEY, String(v || 0)); } ca
 /* what the family copy looked like when this device last agreed with it: lets a merge add up both devices' gains */
 const BASESKEY = KEY + '-basestate';
 const getBaseState = () => { try { return JSON.parse(localStorage.getItem(BASESKEY) || 'null'); } catch (e) { return null; } };
-function setBaseAll(o){ setBase(o.upd || 0); try { localStorage.setItem(BASESKEY, JSON.stringify({ points:o.points || 0, custard:o.custard || 0, stats:o.stats || {}, race:{ mf:(o.race || {}).mf || 0, mm:(o.race || {}).mm || 0 }, tstat:o.tstat || {}, carrots:o.carrots || 0, prizes:(o.prizes || []).map(p => ({ at:p.at, text:p.text || '' })) })); } catch (e) {} }
+function setBaseAll(o){ setBase(o.upd || 0); try { localStorage.setItem(BASESKEY, JSON.stringify({ points:o.points || 0, custard:o.custard || 0, stats:o.stats || {}, race:{ mf:(o.race || {}).mf || 0, mm:(o.race || {}).mm || 0 }, pen:(o.effort || {}).pen || {}, tstat:o.tstat || {}, carrots:o.carrots || 0, prizes:(o.prizes || []).map(p => ({ at:p.at, text:p.text || '' })) })); } catch (e) {} }
 const roundKey = x => x.id || (x.d + '|' + x.a + '|' + x.r + '|' + x.n);
 /* two devices played while apart: add up what each one gained since they last agreed, so no answers are lost */
 function mergeStates(a, b, base){
@@ -709,7 +709,11 @@ function mergeStates(a, b, base){
   const add = (av, bv, bs) => Math.max(0, base ? (bv || 0) + (av || 0) - (bs || 0) : Math.max(av || 0, bv || 0));
   for (const k in (r.prog || {})){ const x = r.prog[k], y = o.prog[k]; if (!y || (x.seen || 0) > (y.seen || 0)) o.prog[k] = x; }
   o.points = add(a.points, r.points, base && base.points); o.custard = add(a.custard, r.custard, base && base.custard); { const P = Object.assign({}, r.practice || {}); for (const [k, v] of Object.entries(a.practice || {})) if (!P[k] || (v.u || 0) >= (P[k].u || 0)) P[k] = v; o.practice = P; }   // newest change to each marked word wins
-  o.rabbitLocks = Math.max(a.rabbitLocks || 0, r.rabbitLocks || 0); if (r.rabbitLock && (!a.rabbitLock || r.rabbitLock.d > a.rabbitLock.d)) o.rabbitLock = r.rabbitLock; o.rtrophy = Object.assign({}, r.rtrophy || {}, a.rtrophy || {});
+  { const P = {}; for (const src of [r.playSec || {}, a.playSec || {}]) for (const [d, devs] of Object.entries(src)) { P[d] = P[d] || {}; for (const [k, v] of Object.entries(devs || {})) P[d][k] = Math.max(P[d][k] || 0, v || 0); } o.playSec = P; }   // each device's own minutes, kept
+  if (a.effort || r.effort){ const ea = a.effort || r.effort, er = r.effort || ea, miss = Object.assign({}, er.miss || {}); for (const [w, n] of Object.entries(ea.miss || {})) miss[w] = Math.max(miss[w] || 0, n); o.effort = { from:ea.from < er.from ? ea.from : er.from, checked:ea.checked > er.checked ? ea.checked : er.checked, miss, pen:Object.assign({}, er.pen || {}, ea.pen || {}) }; }
+  o.comeback = (a.comeback || '') > (r.comeback || '') ? a.comeback : r.comeback; o.comebackUsed = (a.comebackUsed || '') > (r.comebackUsed || '') ? a.comebackUsed : r.comebackUsed;
+  o.twist1 = a.twist1 || r.twist1;
+    o.rabbitLocks = Math.max(a.rabbitLocks || 0, r.rabbitLocks || 0); if (r.rabbitLock && (!a.rabbitLock || r.rabbitLock.d > a.rabbitLock.d)) o.rabbitLock = r.rabbitLock; o.rtrophy = Object.assign({}, r.rtrophy || {}, a.rtrophy || {});
     o.carrots = base && base.carrots != null ? add(a.carrots, r.carrots, base.carrots) : Math.max(a.carrots || 0, r.carrots || 0);
   o.stats = o.stats || {};
   for (const k of new Set(Object.keys(r.stats || {}).concat(Object.keys(a.stats || {})))){
@@ -717,6 +721,8 @@ function mergeStates(a, b, base){
   }
   o.race = o.race || {};
   for (const k of ['mf', 'mm']) o.race[k] = add((a.race || {})[k], (r.race || {})[k], base && (base.race || {})[k]);
+  if (base){ const pa = (a.effort || {}).pen || {}, pr = (r.effort || {}).pen || {}, pb = base.pen || {};   // the same missed day (or the twist) charged on both devices since the last sync: count it once
+    for (const d of Object.keys(pa)) if (pr[d] && !pb[d] && pa[d][2] !== pr[d][2]){ o.race.mf = Math.max(0, o.race.mf - Math.min(pa[d][0], pr[d][0])); o.race.mm = Math.max(0, o.race.mm - Math.min(pa[d][1], pr[d][1])); } }
   o.badges = Object.assign({}, r.badges || {}, o.badges || {});
   const hist = {}; (r.history || []).concat(o.history || []).forEach(x => { const c = hist[x.d]; if (!c || (x.p || 0) >= (c.p || 0)) hist[x.d] = x; });
   o.history = Object.values(hist).sort((x, y) => x.d < y.d ? -1 : 1).slice(-400);
@@ -969,6 +975,7 @@ function rankInfo(m){ const t = ranks(); let i = 0; while (i+1 < t.length && t[i
    never more than LEAD_CAP fish or MAST_CAP words ahead, never every word, and in the last END_ZONE words
    he must stay strictly behind. Aaron's own scoring is never touched. */
 const LEAD_CAP = 3, MAST_CAP = 0, END_ZONE = 10;
+const BOOST_FISH = 60, BOOST_WORDS = 8;   // how far ahead the Mirror can get from training (Aaron away / the secret-training twist); his own play never takes him past LEAD_CAP / MAST_CAP
 const MC = { base:.6, slope:.08, catchStart:3, catchStep:3, catchMax:4 };
 function raceCaps(){
   const T = mainItems().length, aM = masteredCount(), A = S.points, end = T - aM <= END_ZONE;
@@ -992,13 +999,45 @@ function mirrorTry(gain){
 }
 const mirrorGain = type => 1 + (S.race.ms >= 2 ? 1 : 0) + (type === 'spell' || type === 'scram' || type === 'hear' ? 1 : 0);
 function mirrorMastery(ok){
-  const r = S.race, c = raceCaps();
+  const r = S.race, c = raceCaps(), mm0 = r.mm;
   const day2 = (S.history || []).some(x => x.d < today());
   if (ok && day2 && r.mm < c.aM && Math.random() < Math.max(.05, Math.min(.6, .12 + .1 * (c.aM - r.mm - 1)))) r.mm++;   // the Mirror trails Aaron on words, and catches up slowly
-  else if (!ok && r.mm > c.aM && Math.random() < .5) r.mm--;
-  r.mm = Math.max(0, Math.min(r.mm, raceCaps().mastMax));
+  r.mm = Math.max(0, Math.min(r.mm, Math.max(c.mastMax, mm0)));   // his own play never takes him past Aaron; a lead from training stays until Aaron earns it back
+  if (c.end) r.mm = Math.min(r.mm, Math.max(0, c.aM - 1));
 }
-function raceFix(){ const c = raceCaps(); S.race.mf = Math.min(S.race.mf, c.A + LEAD_CAP); if (c.end) S.race.mf = Math.min(S.race.mf, Math.max(0, c.A - 1)); S.race.mm = Math.min(S.race.mm, c.mastMax); }
+function raceFix(){ const c = raceCaps(); S.race.mf = Math.min(S.race.mf, c.A + BOOST_FISH); if (c.end) S.race.mf = Math.min(S.race.mf, Math.max(0, c.A - 1)); S.race.mm = Math.max(0, Math.min(S.race.mm, c.end ? c.aM - 1 : Math.min(c.T - 1, c.aM + BOOST_WORDS))); }   // in the last END_ZONE words Aaron is always ahead, so Cuffin always wins
+/* ---------- effort: at least 7 minutes on 5 days a week, or the Mirror trains while Aaron is away ---------- */
+const ACTIVE_SECS = 420, FREE_MISSES = 2, MISS_FISH = 15, MISS_WORDS = 1, TWIST_FISH = 30, TWIST_WORDS = 5;
+const DEV_ID = (() => { try { let d = localStorage.getItem('cuffin-dev'); if (!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('cuffin-dev', d); } return d; } catch (e) { return 'dev'; } })();
+const weekOf = d => { const x = parseD(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dstr(x); };   // the Monday (local dates, like the rest of the game)
+function addPlay(sec){   // time spent answering, per device per day (devices are added together)
+  if (!(sec > 0)) return;
+  const d = today(); S.playSec = S.playSec || {}; const day = S.playSec[d] = S.playSec[d] || {};
+  day[DEV_ID] = Math.round((day[DEV_ID] || 0) + Math.min(60, sec));   // at most a minute per question, so leaving it open doesn't count
+}
+const playSecs = d => Object.values((S.playSec || {})[d] || {}).reduce((a, b) => a + (+b || 0), 0);
+const activeDaysThisWeek = () => { const w = weekOf(today()); let n = 0; for (let d = w; d <= today(); d = addDays(d, 1)) if (playSecs(d) >= ACTIVE_SECS) n++; return n; };
+function checkEffort(){   // once a day: count finished days since the last check that had under 7 minutes
+  const t = today();
+  if (S.effort && t < S.effort.checked) return null;   // the clock went backwards: don't count days twice
+  if (!S.effort){ S.effort = { from:addDays(t, 1), checked:t, miss:{}, pen:{} }; return null; }   // starts counting tomorrow
+  raceFix();   // start from a capped race, so each penalty records only what it really added
+  const e = S.effort; let missed = 0, paid = 0, fish = 0, words = 0;
+  for (let d = e.checked; d < t; d = addDays(d, 1)){
+    if (d < e.from || playSecs(d) >= ACTIVE_SECS) continue;
+    missed++; const w = weekOf(d); e.miss[w] = (e.miss[w] || 0) + 1;
+    if (e.miss[w] > FREE_MISSES) paid++;
+    if (e.miss[w] > FREE_MISSES && !(e.pen || {})[d]){ const f0 = S.race.mf, m0 = S.race.mm; S.race.mf += MISS_FISH; S.race.mm += MISS_WORDS; raceFix();
+      const df = S.race.mf - f0, dw = S.race.mm - m0; fish += df; words += dw; e.pen = e.pen || {}; e.pen[d] = [df, dw, DEV_ID]; }   // what it really cost, after the caps
+  }
+  e.checked = t;
+  for (const w of Object.keys(e.miss)) if (w < addDays(weekOf(t), -35)) delete e.miss[w];
+  for (const d of Object.keys(e.pen || {})) if (d !== 'twist' && d < addDays(t, -35)) delete e.pen[d];
+  if (S.playSec) for (const d of Object.keys(S.playSec)) if (d < addDays(t, -35)) delete S.playSec[d];
+  if (missed) S.comeback = t;   // first full match back: double fish
+  return missed ? { missed, paid, fish, words } : null;
+}
+const comebackDue = () => (S.comeback || '') > (S.comebackUsed || '');
 const allDone = () => { const T = mainItems().length; return T > 0 && masteredCount() >= T; };
 function misspell(w){
   const s = [...w], V = 'aeiou', tries = [
@@ -1167,6 +1206,7 @@ function startRound2(kind){
   else R = newRound(shuffle(first).concat(rest), kind);
   R.queue.forEach(it => { if (prac.includes(it.w)){ const p = S.practice[pk(it.w)]; it.prac = pracSteps(it.w)[Math.min(PRAC_STEPS - 1, p.st || 0)]; } });
   R.rank0 = rankInfo(masteredCount()).i; R.lastD = S.points - S.race.mf; R.badges0 = Object.keys(S.badges || {}).length;
+  if (kind !== 'rabbit' && comebackDue()) R.comeback = true;
   SND.prime(); SND.fx('whistle'); SND.loop(true);
   if (Math.random() < .5) VOICE.later('c04', 600);
   question();
@@ -1245,6 +1285,7 @@ function scoreItem(item, q, ok, fishDone, hinted){
   const was = isMasteredRec(r) || !!(r.m && r.wob), spellish = q.type === 'spell' || q.type === 'scram' || q.type === 'hear';
   let pts = 0, note = null, line, lock = null, custard = false;
   const rabbit = isRabbitWord(q.w); R.lastCarrot = 0;
+  if (R.qAt){ addPlay((performance.now() - R.qAt) / 1000); R.qAt = 0; }
   pracResult(item, ok, hinted);
   S.stats.answered += 1;
   if (R.kind !== 'rabbit'){ S.race.ra = (S.race.ra == null ? .6 : S.race.ra) * .9 + (ok ? .1 : 0);
@@ -1279,7 +1320,7 @@ function scoreItem(item, q, ok, fishDone, hinted){
     else note = 'It stays on the tricky list for now.';
   }
   if (R.kind === 'rabbit'){ pts = 0; }   // the Rabbit match is for carrots: the fish race with the Mirror is not affected
-  else if (fishDone != null) pts = fishDone; else { R.points += pts; S.points += pts; }
+  else if (fishDone != null) pts = fishDone; else { if (R.comeback) pts *= 2; R.points += pts; S.points += pts; }   // comeback bonus: double fish
   schedule(r, ok, hinted && ok);
   { if (!S.tstatFrom) S.tstatFrom = today(); S.tstat = S.tstat || {}; const ts = S.tstat[q.type] || (S.tstat[q.type] = [0, 0]); ts[1]++; if (ok) ts[0]++; }
   raceFix();
@@ -1743,7 +1784,7 @@ function led(mini, label){
 /* ---------- a question ---------- */
 function question(){
   if (R.idx >= R.queue.length) return finishRound();
-  R.lastCarrot = 0;
+  R.lastCarrot = 0; R.qAt = performance.now();   // time spent answering counts towards the day's 7 minutes
   screen = 'round';
   const item = R.queue[R.idx];
   const q = makeQuestion(item); item.lastType = q.type;
@@ -1759,11 +1800,10 @@ function question(){
     put(pipsEl, R.queue.map((it, i) => h('i', { class: i === R.idx ? 'now' : R.results[i] === 'ok' ? 'ok' : R.results[i] === 'bad' ? 'no' : '' })));
     qn.textContent = (R.idx + 1) + '/' + R.queue.length;
   }
-  const setStrip = (cls, label) => put(strip, h('span', { text:label }), hintsOn ? null : h('span', { class:'tm', text:'TEST MODE' }), item.retry ? h('span', { class:'tm', text:'SECOND GO' }) : null) || (strip.className = 'strip ' + (cls || ''));
+  const setStrip = (cls, label) => put(strip, h('span', { text:(R.comeback && !/DOUBLE FISH/.test(label) ? '⭐ DOUBLE FISH · ' : '') + label }), hintsOn ? null : h('span', { class:'tm', text:'TEST MODE' }), item.retry ? h('span', { class:'tm', text:'SECOND GO' }) : null) || (strip.className = 'strip ' + (cls || ''));
   const cue = line => h('div', { class:'cue' }, cimg(IMG.ask, '', 30, ''), h('span', { text:line }));
   const goNext = () => { closeSheet(); R.idx++; question(); };
   const lastQ = () => R.idx >= R.queue.length - 1;
-  const mtag = () => h('span', { class:'mtag', text:'MIRROR' });
   const hintBtn = (label, fn) => hintsOn ? h('button', { class:'hintbtn', type:'button', onclick:e => { if (done) return; hinted = true; SND.fx('peek'); e.currentTarget.remove(); fn(); } }, icon('bulb'), label) : null;
   const RABBIT_MISS = ['Oi! That was MY carrot.', 'Grr. Lucky guess.', 'Hmph. I meant to drop that one.', 'No fair. You’ve been practising.', 'My carrots! Give them back!', 'I’ll get you next time. Probably.'];
   const RABBIT_GLOAT = ['Hee hee. Told you they were tricky.', 'Snigger. One step closer to the gate.', 'Ha! That one’s mine.', 'Hee hee. Carrot for me.', 'Oops! The gate creaks open a little.'];
@@ -1795,11 +1835,9 @@ function question(){
     else if (Math.random() < 1 / 3) cv = o.ok ? VOICE.pick('c05', 'c06') : VOICE.pick('c07', 'c08');
     if (mir && !mir.sat && !drama){
       if (o.custard && Math.random() < .5) mv = VOICE.pick('m06');
-      else if (!cv && Math.random() < .25) mv = mir.ok ? VOICE.pick('m02', 'm03') : VOICE.pick('m04', 'm05');
     }
     if (cv && !drama){ o.line = VO[cv]; } if (cv){ VOICE.later(cv, 1000); }
     if (mv) VOICE.later(mv, cv ? 1200 : 1000);
-    if (mir && !mir.sat && !mv) setTimeout(() => SND.fx(mir.ok ? 'mRight' : 'mWrong'), 900);
     const goOn = o.lock === 'mastered' ? () => { closeSheet(); celebrateMastered(q.w, o.next); } : o.next;
     const nb = h('button', { class:'btn wide', type:'button', onclick:() => { SND.fx('tap'); goOn(); } }, o.nextLabel);
     openSheet([
@@ -1812,9 +1850,8 @@ function question(){
       o.line ? h('p', { class:'line', text:o.line }) : null,
       noteFor(o.lock, o.custard),
       mir && mir.rab ? h('div', { class:'mline' }, h('span', { class:'rabbitface mini', 'aria-hidden':'true', text:'🐰' }), h('div', { style:'min-width:0' }, h('b', { text:'The Rabbit: ' }), h('span', { class:'q', text: pickOne(o.ok ? RABBIT_MISS : RABBIT_GLOAT) }))) :
-      mir ? h('div', { class:'mline' }, cimg(mir.sat || !mir.ok ? MIMG.sad : MIMG.smug, '', 34, 'The Mirror'),
-        h('div', { style:'min-width:0' }, mir.sat ? h('b', { text:'Mirror sits this one out. ' }) : h('span', {}, h('b', { text:'Mirror: ' }), '“' + mir.guess + '” ' + (mir.ok ? '✓ +' + mir.fish + ' 🐟 ' : '✗ ')),
-          h('span', { class:'q', text: mv ? VO[mv] : drama && drama.mline ? drama.mline : o.custard && !mir.sat ? pickOne(MCUSTARD) : mirrorLine(mir) }))) : null,
+      mir && (drama || mv) ? h('div', { class:'mline' }, cimg(drama && drama.mline ? MIMG.smug : MIMG.sad, '', 34, 'The Mirror'),   // only when the race changes hands (or a voice line plays): no running commentary on his guesses
+        h('div', { style:'min-width:0' }, h('b', { text:'Mirror: ' }), h('span', { class:'q', text: mv ? VO[mv] : drama && drama.mline ? drama.mline : '' }))) : null,
       nb], false);
     setTimeout(() => nb.focus({ preventScroll:true }), 60);
     R.keys = e => { if (e.key === 'Enter' && document.activeElement !== nb) nb.click(); };
@@ -1847,7 +1884,6 @@ function question(){
       btns.forEach((b, j) => { b.disabled = true; if (q.options[j].ok) b.classList.add('correct'); });
       if (!o.ok) btns[i].classList.add('wrong');
       const mir = mirrorTurn(okM => { const wr = q.options.filter(x => !x.ok); return okM ? q.options.find(x => x.ok).t : wr[rnd(wr.length)].t; });
-      if (!mir.sat) btns.forEach(b => { if (b.dataset.t === mir.guess) b.querySelector('.mk').before(mtag()); });
       const answer = q.type === 'pre' ? h('div', {}, h('p', { class:'line' }, h('b', { text:q.w.w }), ' = ' + meanOf()), h('p', { class:'small', style:'margin-top:3px', text:'💡 ' + q.tip })) : q.type === 'gap' ? h('p', { class:'sentence', style:'font-size:1rem' }, q.gap.before, h('span', { class:'fill', text:q.gap.word }), q.gap.after)
         : h('p', { class:'line' }, h('b', { text:q.w.w }), meanOf() ? ' = ' + meanOf() : '');
       finalize(o.ok, mir, answer);
@@ -2019,20 +2055,20 @@ function question(){
       rows.answered = true;
       if (n === 1) firstRight = right;
       if (P.role === 'sim'){ g.ps = wd; g.s = ok; } else { g.po = wd; g.o = ok; }
-      if (ok){ S.points += 1; R.points += 1; fishN++; }
+      if (ok){ const f = R.comeback ? 2 : 1; S.points += f; R.points += f; fishN += f; }   // comeback bonus doubles card fish too
       let mir;
       if (!item.retry){
         const t = mirrorTry(1); R.mfish += t.fish; if (P.role === 'sim') mS = t.ok; else mO = t.ok;
         const wr = P.list.filter(x => x !== right);
         mir = { ok:t.ok, fish:t.fish, guess: t.ok ? right : wr[rnd(wr.length)] };
       } else mir = { sat:true };
-      rows.forEach(r => { r.b.disabled = true; if (r.b.dataset.t === right) r.b.classList.add('correct'); if (!mir.sat && r.b.dataset.t === mir.guess) r.b.querySelector('.mk').before(mtag()); });
+      rows.forEach(r => { r.b.disabled = true; if (r.b.dataset.t === right) r.b.classList.add('correct'); });
       if (!ok) btn.classList.add('wrong');
       refresh();
       const answer = mode === 'reverse'
         ? h('p', { class:'line' }, h('b', { text:P.show }), ' is the ', h('span', { class:'role ' + P.role, text:LBL[P.role] }), ' of ', h('b', { text:c.w }), ' = ' + info(c.w).m)
         : h('p', { class:'line' }, h('span', { class:'role ' + P.role, style:'margin-right:6px', text:LBL[P.role] }), h('b', { text:right }), ' = ' + info(right).m);
-      resultSheet({ ok, fish: ok ? 1 : 0, mir, line: ok ? say('right') : null, answer,
+      resultSheet({ ok, fish: ok ? (R.comeback ? 2 : 1) : 0, mir, line: ok ? say('right') : null, answer,
         nextLabel: n === 1 ? 'Part 2: ' + (roleOf(2) === 'sim' ? 'Similar 🤝' : 'Opposite 🔄') : 'See the whole card', next: n === 1 ? () => { closeSheet(); stage(2); } : () => { closeSheet(); review(); } });
     }
     function review(){
@@ -2045,7 +2081,7 @@ function question(){
       const roles = {}; roles[c.s] = 'sim'; roles[c.p] = 'opp';
       const order = [c.s, c.p].concat(c.o.filter(w => w !== c.s && w !== c.p));
       const rev = mode === 'reverse';
-      put(body, h('div', { class:'banner ' + (ok ? 's1' : 's2'), text: fishN === 2 ? '🐟🐟 Both parts right!' : fishN === 1 ? '🐟 One part right' : '🍽️ No fish this time' }),
+      put(body, h('div', { class:'banner ' + (ok ? 's1' : 's2'), text: (n => n === 2 ? '🐟🐟 Both parts right!' : n === 1 ? '🐟 One part right' : '🍽️ No fish this time')(R.comeback ? fishN / 2 : fishN) + (R.comeback && fishN ? ' ⭐ ×2' : '') }),
         h('div', { class:'review' },
           h('div', { class:'rv' }, h('span', { class:'role', text:'THE WORD' }), h('div', { style:'min-width:0' }, h('div', { class:'w', text:c.w }), h('div', { class:'m', text:info(c.w).m })), h('span')),
           order.map(w => { const right = roles[w], picked = rev ? null : g.ps === w ? 'sim' : g.po === w ? 'opp' : null, good = picked && picked === right, bad = picked && picked !== right;
@@ -2067,7 +2103,7 @@ function question(){
 
   if (q.type === 'sim') cardFlow();
   else {
-    setStrip(q.type === 'gap' ? 'gap' : q.type === 'scram' ? 'scram' : '', (isRabbitWord(q.w) ? '🐰 RABBIT WORD · ' : '') + TYPE_LABEL[q.type].toUpperCase());
+    setStrip(q.type === 'gap' ? 'gap' : q.type === 'scram' ? 'scram' : '', (R.comeback ? '⭐ DOUBLE FISH · ' : '') + (isRabbitWord(q.w) ? '🐰 RABBIT WORD · ' : '') + TYPE_LABEL[q.type].toUpperCase());
     const lead = item.retry ? say('retry') : R.idx === 0 ? R.hello : pickOne(['Your question.', 'Here it comes.', 'The Mirror is watching.', 'Take your time.', 'Concentrate. Floppy, warm, like custard.']);
     const top = q.type === 'w2m' ? [h('p', { class:'muted', text:'What does this word mean?' }), wordWithSpeak(q.w.w)]
       : q.type === 'm2w' ? [h('p', { class:'muted', text:'Which word means…' }), h('p', { class:'meaning', text:'“' + meanOf() + '”' })]
@@ -2130,6 +2166,7 @@ function finishRound(){
     if (R.firstTry === R.total && R.total >= 5){ bonus = 3; S.carrots = (S.carrots || 0) + 3; R.carrots = (R.carrots || 0) + 3; S.stats.rperf = (S.stats.rperf || 0) + 1; R.carrotBonus = 3; }
   }
   else if (R.firstTry === R.total && R.total >= 5){ bonus = 3; R.points += bonus; S.points += bonus; S.stats.perfect++; }
+  if (R.comeback) S.comebackUsed = today();   // the double-fish match is done
   if (R.firstTry >= R.total && R.mfish >= R.points){ const cut = R.mfish - Math.max(0, R.points - 1); R.mfish -= cut; S.race.mf = Math.max(0, S.race.mf - cut); }   // all right first time: the round is always his
   else if (R.firstTry >= R.total){ const over = (S.points - S.race.mf) - Math.round(leadTarget()), room = R.points - 1 - R.mfish; if (over > 0 && room > 0){ const t = Math.min(over, room); R.mfish += t; S.race.mf += t; } }   // perfect round, already well clear: he still wins it, but the lead grows slowly
   raceFix();
@@ -3510,9 +3547,19 @@ function home(greeting){
   SND.loop(false);
   if (location.hash === '#report' && !home.reportShown && S.intro){ home.reportShown = true; try { history.replaceState(null, '', location.pathname); } catch (e) {} gTab = 'insights'; return grownups(); }   // opened from the Sunday report: straight to Insights
   if (!S.intro) return intro(() => { S.intro = true; S.lastVisit = visitSnap(); save(); home(); });
+  if (!S.twist1 && ((!S.points && !masteredCount()) || raceCaps().end)){ S.twist1 = today(); save(); }   // a brand-new player, or the final words: no twist
+  if (!S.twist1 && !home.twistShown){ home.twistShown = true; home.recapDone = true;   // one-off: the Mirror's secret training is the opening story (instead of that day's chapter)
+    return mirrorTwist(() => { S.lastVisit = visitSnap(); save(); if (storyDue()) storyTime(() => home()); else home(); }); }
   if (S.lastVisit && S.lastVisit.d !== today() && !home.recapDone){ home.recapDone = true; return chapter(() => { S.lastVisit = visitSnap(); save(); if (storyDue()) storyTime(() => home()); else home(); }); }
   if (!S.lastVisit){ S.lastVisit = visitSnap(); save(); }
-  if (rabbitDue() && !home.rabbitShown){ home.rabbitShown = true; return rabbitNews(() => home()); }   // the Rabbit's news, if today's chapter has already been seen
+  if (rabbitDue() && !home.rabbitShown){ home.rabbitShown = true; return rabbitNews(() => home()); }
+  if (home.effortDay !== today()){ home.effortDay = today();   // once a day: did he do his 7 minutes?
+    const ef = checkEffort();
+    if (ef){ save();
+      if (ef.fish || ef.words) return celebrateAll([{ kicker:'WHILE YOU WERE AWAY', art:cimg(MIMG.smug, '', 110, 'The Mirror'), title:'The Mirror trained!', sound:'page', tune:'lose',
+        sub:'You missed ' + ef.missed + ' day' + (ef.missed === 1 ? '' : 's') + '. The Mirror gained ' + ef.fish + ' fish and ' + ef.words + ' word' + (ef.words === 1 ? '' : 's') + '.',
+        line:'Seven minutes on 5 days a week keeps him away. Your next full match earns ⭐ DOUBLE FISH.', button:'Get him back!' }], () => home());
+      toast(ef.missed === 1 && !ef.paid ? 'You missed a day: one of your 2 free days this week. ⭐ Double fish on your next full match!' : 'You missed ' + ef.missed + ' days. ⭐ Double fish on your next full match!'); } }   // the Rabbit's news, if today's chapter has already been seen
   if (home.prizeShowing && !document.querySelector('.celeb')) home.prizeShowing = false;   // a party closed with End
   const pz = home.prizeShowing ? [] : prizeParties();
   { const nb = checkBadges(); if (nb.length){ save(); const msg = '🏅 New badge: ' + nb.map(b => b.n).join(', '); if (pz.length) home.badgeMsg = msg; else toast(msg); } }   // catch up on badges earned in an unfinished match
@@ -3638,6 +3685,28 @@ function rabbitNews(finish){
   const sl = rabbitSlides();
   reel([sl[0], end => { const el = sl[1](); el.append(h('button', { class:'cta', type:'button', onclick:() => { SND.fx('whistle'); end(); } }, 'Let’s get them back 🥕')); return el; }], finish,
     { label:'Breaking news', tag:'BREAKING NEWS', tune:'news', splash:h('div', { class:'chapter', text:'🚨 BREAKING NEWS' }), ticker:'BREAKING NEWS · RABBIT SPOTTED NEAR THE WORD STORE · NEW WORDS FOUND · CARROTS AT RISK · ' });
+}
+/* ---------- the Mirror's secret training: a one-off twist, plus Giles's new 5-days-a-week rule ---------- */
+function mirrorTwist(finish){
+  screen = 'chapter';
+  const apply = () => { if (S.twist1) return; const c = raceCaps(), f0 = S.race.mf, m0 = S.race.mm; S.twist1 = today();
+    S.race.mf = Math.max(S.race.mf, c.A + TWIST_FISH); S.race.mm = Math.max(S.race.mm, Math.min(c.T - 1, c.aM + TWIST_WORDS)); raceFix();
+    S.effort = S.effort || { from:addDays(today(), 1), checked:today(), miss:{}, pen:{} }; S.effort.pen = S.effort.pen || {}; S.effort.pen.twist = [S.race.mf - f0, S.race.mm - m0, DEV_ID];   // two devices showing it before a sync only count it once
+    save(); };
+  reel([
+    () => { apply(); const fa = S.race.mf - S.points, wa = S.race.mm - masteredCount();
+      return h('div', {}, h('div', { class:'chapter', text:'🚨 BREAKING NEWS' }),
+        h('h2', {}, 'The Mirror’s ', h('em', { text:'secret training' })),
+        h('p', { text:'While nobody was looking, the Mirror trained every single night with a torch and a stopwatch. He has caught up. And overtaken.' }),
+        h('p', { class:'big', text:'🐟 ' + fa + ' fish ahead · 📚 ' + wa + ' word' + (wa === 1 ? '' : 's') + ' ahead' }),
+        sayBlock('rival', 'Did you miss me? I didn’t miss you. I was too busy WINNING.', MIMG.smug),
+        sayBlock('com', 'He has been practising. In secret. I am annoyed. Slightly.', IMG.ask)); },
+    end => h('div', {}, h('h2', {}, 'Giles’s ', h('em', { text:'new rule' })),
+      h('p', { text:'Play for at least 7 minutes on 5 days every week. Miss more than 2 days in a week and the Mirror trains while you are away: more fish and more words for him.' }),
+      h('p', { class:'big', text:'⭐ Missed a day? Your first full match back earns DOUBLE FISH.' }),
+      sayBlock('com', 'Seven minutes. That is shorter than a cartoon. We can do this. Leader of the Puffin Community does not win itself.', IMG.hello),
+      h('button', { class:'cta', type:'button', onclick:() => { SND.fx('whistle'); end(); } }, 'Let’s get him back! 🐟'))
+  ], finish, { label:'Breaking news', tag:'BREAKING NEWS', tune:'news', splash:h('div', { class:'chapter', text:'🚨 BREAKING NEWS' }), ticker:'BREAKING NEWS · MIRROR TAKES THE LEAD · SECRET TRAINING REVEALED · GILES ANNOUNCES NEW RULE · ' });
 }
 /* the daily chapter: shows itself on the first visit of a new day */
 function chapter(finish){
@@ -3863,6 +3932,8 @@ function grownups(){
       sw('sw-mv', S.settings.mvoice !== false, 'The Mirror’s voice', 'The recorded Mirror lines.', v => { S.settings.mvoice = v; if (!v) VOICE.stop(); save(); grownups(); }),
       remindBlock(),
       sw('sw-music', S.settings.music, 'Music', 'Story fanfare, chapter sting, crowning anthem, match groove.', v => { S.settings.music = v; if (v) S.settings.sound = true; save(); grownups(); if (!v){ SND.stop(); SND.loop(false); } else { SND.prime(); SND.tune('win'); } }),
+      (() => { const n = activeDaysThisWeek(), mins = Math.floor(playSecs(today()) / 60);
+        return h('div', { class:'set' }, h('div', { class:'lbl' }, h('b', { text:'Effort this week' }), h('span', { class:'small', text:n + ' of 5 days so far with 7+ minutes · today ' + mins + ' min. Miss more than 2 days in a week (Mon–Sun) and the Mirror gains ' + MISS_FISH + ' fish and ' + MISS_WORDS + ' word per extra missed day. First full match back after a missed day: double fish.' }))); })(),
       h('div', { class:'set' }, h('div', { class:'lbl' }, h('b', { text:'Pie the Mirror' }), h('span', { class:'small muted', text:'Once a day, after the daily goal: 6 splats or 2 minutes. Sessions today: ' + pieUsed() + ' of ' + pieAllowed() + '.' })),
         h('button', { class:'btn alt small', type:'button', onclick:() => { S.pieBonus = { d:today(), n:((S.pieBonus && S.pieBonus.d === today()) ? S.pieBonus.n : 0) + 1 }; save(); toast('Extra pie session added for today'); grownups(); } }, '🥧 Extra session today')),
       h('div', { class:'set' }, h('div', { class:'lbl' }, h('b', { text:'Previews' }), h('span', { class:'small muted', text:'These do not change any progress.' }))),
@@ -3931,7 +4002,7 @@ function grownups(){
       h('p', {}, h('b', { text:'Wobbly: ' }), 'a mastered word that is missed stops counting until he gets it right again; two misses and it must be re-earned.'),
       h('p', {}, h('b', { text:'Vocabulary book: ' }), 'a miss or “not sure” asks him to write the word down before carrying on. At full time a Book check shows the meaning and he types the word from his book (+1 fish each). Written words come first in the next match.'),
       h('p', {}, h('b', { text:'Custard: ' }), 'a pot for every 5 in a row. Just for fun.'),
-      h('p', {}, h('b', { text:'The Mirror: ' }), 'guesses every question, steered so he is never more than ' + LEAD_CAP + ' fish or ' + MAST_CAP + ' word ahead and always loses at the end. ' + S.name + '’s score is never adjusted.'),
+      h('p', {}, h('b', { text:'The Mirror: ' }), 'plays along every question but his own play never takes him more than ' + LEAD_CAP + ' fish ahead or past ' + S.name + ' on words. When ' + S.name + ' misses more than 2 days in a week (under 7 minutes) he trains: up to ' + BOOST_FISH + ' fish and ' + BOOST_WORDS + ' words ahead, which ' + S.name + ' wins back by playing. In the last ' + END_ZONE + ' words he always falls behind, so Cuffin wins. ' + S.name + '’s own score is never reduced.'),
       h('p', { class:'muted', text:'For a final check, switch hints off in Play.' })));
   } else {
     const nameIn = h('input', { class:'fld', id:'namein', type:'text', value:S.name, style:'max-width:180px', onchange:e => { S.name = e.target.value.trim() || 'Aaron'; save(); toast('Name saved'); } });
