@@ -66,4 +66,15 @@ const SCHOOL_PACKS = [
     ['construct', 'To build or make something.', 'They plan to construct a new bridge over the river.'],
     ['globule', 'A small round drop of a liquid.', 'A globule of honey dripped off the spoon.'],
     ['droplet', 'A very small drop of liquid.', 'A droplet of rain ran down the window.']] },
+  { d:'2026-12-08', rows:[
+    ['scrambled', 'Moved quickly and clumsily, using hands and feet.', 'We scrambled up the sandy bank to see the sea.'],
+    ['clambered', 'Climbed slowly and awkwardly, using hands and feet.', 'The children clambered over the rocks to reach the rock pool.'],
+    ['sauntered', 'Walked in a slow, relaxed way, in no hurry at all.', 'Grandad sauntered along the beach, whistling.'],
+    ['pottered', 'Moved about doing small, easy jobs in a slow, relaxed way.', 'Mum pottered around the garden all afternoon.'],
+    ['timid', 'Shy and easily frightened.', 'The timid kitten hid under the bed.'],
+    ['bewildered', 'Very confused and puzzled.', 'He looked bewildered when the teacher spoke in French.'],
+    ['ecstatic', 'Extremely happy and excited.', 'She was ecstatic when her team won the cup.'],
+    ['bounded', 'Moved forward with big, springy jumps.', 'The puppy bounded across the field to greet us.'],
+    ['toiling', 'Working very hard for a long time.', 'The farmers were toiling in the fields from dawn till dusk.'],
+    ['idiom', 'A saying whose meaning is different from its words, like "raining cats and dogs".', '"Over the moon" is an idiom that means very happy.']] },
 ];

@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const APPV = "49df19ba54";
+const APPV = "c39b48196b";
 /* ---------- tiny DOM helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 function h(tag, props, ...kids){
@@ -608,6 +608,17 @@ const SCHOOL_PACKS = [
     ['construct', 'To build or make something.', 'They plan to construct a new bridge over the river.'],
     ['globule', 'A small round drop of a liquid.', 'A globule of honey dripped off the spoon.'],
     ['droplet', 'A very small drop of liquid.', 'A droplet of rain ran down the window.']] },
+  { d:'2026-12-08', rows:[
+    ['scrambled', 'Moved quickly and clumsily, using hands and feet.', 'We scrambled up the sandy bank to see the sea.'],
+    ['clambered', 'Climbed slowly and awkwardly, using hands and feet.', 'The children clambered over the rocks to reach the rock pool.'],
+    ['sauntered', 'Walked in a slow, relaxed way, in no hurry at all.', 'Grandad sauntered along the beach, whistling.'],
+    ['pottered', 'Moved about doing small, easy jobs in a slow, relaxed way.', 'Mum pottered around the garden all afternoon.'],
+    ['timid', 'Shy and easily frightened.', 'The timid kitten hid under the bed.'],
+    ['bewildered', 'Very confused and puzzled.', 'He looked bewildered when the teacher spoke in French.'],
+    ['ecstatic', 'Extremely happy and excited.', 'She was ecstatic when her team won the cup.'],
+    ['bounded', 'Moved forward with big, springy jumps.', 'The puppy bounded across the field to greet us.'],
+    ['toiling', 'Working very hard for a long time.', 'The farmers were toiling in the fields from dawn till dusk.'],
+    ['idiom', 'A saying whose meaning is different from its words, like "raining cats and dogs".', '"Over the moon" is an idiom that means very happy.']] },
 ];
 /* the Rabbit's words: every word from the school lists. They are their own challenge (Stop the Rabbit), separate from the words for Leader */
 const RABBIT_KEYS = new Set(SCHOOL_PACKS.flatMap(pk => pk.rows.map(r => norm(r[0]))));
@@ -3126,6 +3137,11 @@ STORIES.push({ t:'The Talent Show', w:['glamorous','humorous','courageous','sens
   'His act was juggling sea urchins, which was very dangerous and very prickly. He dropped every single one. Cuffin went next and told a humorous story about a crab who wanted to be a ballet dancer. Giles laughed so much that his hat fell off, and the laughter was infectious.',
   'The winner was a tiny, courageous puffin who sang a song in front of everyone, even though her knees were wobbling. She was the sensation of the night. The Mirror gave her a polite clap. Then he asked if she wanted his autograph.'] });
 STORY_Q['The Talent Show'] = [['What did each puffin give to enter?', 'One fish', 'A shell', 'A feather', 'Nothing'], ['What did the Mirror try to juggle?', 'Sea urchins', 'Fish', 'Eggs', 'Pebbles'], ['What was Cuffin’s story about?', 'A crab who wanted to be a ballet dancer', 'A seal who could sing', 'A lost hat', 'A flying fish'], ['Who won the talent show?', 'A tiny puffin who sang a song', 'The Mirror', 'Cuffin', 'Giles']];
+STORIES.push({ t:'The Clifftop Picnic', w:['scrambled','clambered','sauntered','pottered','timid','bewildered','ecstatic','bounded','toiling'], p:[
+  'It was a sunny day, so Giles planned a picnic on the clifftop. Cuffin had spent all morning toiling in the kitchen, making fish sandwiches. The Mirror pottered about, polishing his beak and doing nothing useful at all.',
+  'At noon, everyone set off. Cuffin sauntered along the path, enjoying the view. The Mirror clambered over a rock to look taller and got stuck. A timid little puffin helped him down, very politely.',
+  'Then a dog bounded up the hill and everyone scrambled out of the way. When they came back, the sandwiches had gone. The Mirror was bewildered. Cuffin was not. "Dogs like fish sandwiches," he said. The dog looked ecstatic.'] });
+STORY_Q['The Clifftop Picnic'] = [['What did Cuffin make for the picnic?', 'Fish sandwiches', 'Custard pies', 'Carrot cake', 'Seaweed soup'], ['What happened when the Mirror climbed the rock?', 'He got stuck', 'He fell asleep', 'He found treasure', 'He flew away'], ['Who helped the Mirror down?', 'A timid little puffin', 'Giles', 'The dog', 'Cuffin'], ['Who ate the sandwiches?', 'A dog', 'The Mirror', 'A seagull', 'The Rabbit']];
 /* ---------- "How do you say it?": the right way (the phone's own British voice) against silly wrong ways ----------
    Each wrong version: [what the voice says, how it is written on screen, Cuffin's joke]. Words not listed get wrong versions made automatically. */
 const PRON = {
@@ -3431,6 +3447,16 @@ const PRON = {
   construct:[['canned fruit', 'CANNED-fruit', 'Canned fruit? Syrupy. Wrong.'], ['ostrich', 'OSTRICH', 'An ostrich? Big bird. Wrong.']],
   globule:[['goblin', 'GOBLIN', 'A goblin? Spooky. Wrong.'], ['goldfish', 'GOLDFISH', 'A goldfish? Glug glug. Wrong.']],
   droplet:[['dragon', 'DRAGON', 'A dragon? Roar. Wrong.'], ['drum kit', 'DRUM-kit', 'A drum kit? Bang bang. Wrong.']],
+  scrambled:[['crumble', 'CRUMBLE', 'Crumble? Apple pudding. Wrong.'], ['scarecrow', 'SCARECROW', 'A scarecrow? Shoo, birds. Wrong.']],
+  clambered:[['cucumber', 'CUCUMBER', 'A cucumber? Crunchy. Wrong.'], ['clementine', 'CLEMENTINE', 'A clementine? Juicy. Wrong.']],
+  sauntered:[['saucepan', 'SAUCEPAN', 'A saucepan? Hot. Wrong.'], ['sour custard', 'SOUR-custard', 'Sour custard? Cuffin is horrified. Wrong.']],
+  pottered:[['potato', 'POTATO', 'A potato? Mash it. Wrong.'], ['pirate', 'PIRATE', 'A pirate? Arr. Wrong.']],
+  timid:[['tummy', 'TUMMY', 'A tummy? Rumbly. Wrong.'], ['teapot', 'TEAPOT', 'A teapot? Pour the tea. Wrong.']],
+  bewildered:[['bee wizard', 'BEE-wizard', 'A bee wizard? Buzzy magic. Wrong.'], ['bowling alley', 'BOWLING-alley', 'Bowling? Strike! Wrong.']],
+  ecstatic:[['extra sticky', 'EXTRA-sticky', 'Extra sticky? Glue! Wrong.'], ['electric', 'ELECTRIC', 'Electric? Zap. Wrong.']],
+  bounded:[['bandit', 'BANDIT', 'A bandit? Robber. Wrong.'], ['bouncy castle', 'BOUNCY-castle', 'A bouncy castle? Boing. Wrong.']],
+  toiling:[['tumbling', 'TUMBLING', 'Tumbling? Roly-poly. Wrong.'], ['teabag', 'TEABAG', 'A teabag? Brew. Wrong.']],
+  idiom:[['igloo', 'IGLOO', 'An igloo? Brrr. Wrong.'], ['ice cream', 'ICE-cream', 'Ice cream? Yum. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){

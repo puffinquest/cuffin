@@ -303,6 +303,16 @@ const PRON = {
   construct:[['canned fruit', 'CANNED-fruit', 'Canned fruit? Syrupy. Wrong.'], ['ostrich', 'OSTRICH', 'An ostrich? Big bird. Wrong.']],
   globule:[['goblin', 'GOBLIN', 'A goblin? Spooky. Wrong.'], ['goldfish', 'GOLDFISH', 'A goldfish? Glug glug. Wrong.']],
   droplet:[['dragon', 'DRAGON', 'A dragon? Roar. Wrong.'], ['drum kit', 'DRUM-kit', 'A drum kit? Bang bang. Wrong.']],
+  scrambled:[['crumble', 'CRUMBLE', 'Crumble? Apple pudding. Wrong.'], ['scarecrow', 'SCARECROW', 'A scarecrow? Shoo, birds. Wrong.']],
+  clambered:[['cucumber', 'CUCUMBER', 'A cucumber? Crunchy. Wrong.'], ['clementine', 'CLEMENTINE', 'A clementine? Juicy. Wrong.']],
+  sauntered:[['saucepan', 'SAUCEPAN', 'A saucepan? Hot. Wrong.'], ['sour custard', 'SOUR-custard', 'Sour custard? Cuffin is horrified. Wrong.']],
+  pottered:[['potato', 'POTATO', 'A potato? Mash it. Wrong.'], ['pirate', 'PIRATE', 'A pirate? Arr. Wrong.']],
+  timid:[['tummy', 'TUMMY', 'A tummy? Rumbly. Wrong.'], ['teapot', 'TEAPOT', 'A teapot? Pour the tea. Wrong.']],
+  bewildered:[['bee wizard', 'BEE-wizard', 'A bee wizard? Buzzy magic. Wrong.'], ['bowling alley', 'BOWLING-alley', 'Bowling? Strike! Wrong.']],
+  ecstatic:[['extra sticky', 'EXTRA-sticky', 'Extra sticky? Glue! Wrong.'], ['electric', 'ELECTRIC', 'Electric? Zap. Wrong.']],
+  bounded:[['bandit', 'BANDIT', 'A bandit? Robber. Wrong.'], ['bouncy castle', 'BOUNCY-castle', 'A bouncy castle? Boing. Wrong.']],
+  toiling:[['tumbling', 'TUMBLING', 'Tumbling? Roly-poly. Wrong.'], ['teabag', 'TEABAG', 'A teabag? Brew. Wrong.']],
+  idiom:[['igloo', 'IGLOO', 'An igloo? Brrr. Wrong.'], ['ice cream', 'ICE-cream', 'Ice cream? Yum. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){
