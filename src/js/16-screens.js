@@ -19,11 +19,14 @@ function mission(){
 const visitSnap = () => ({ d:today(), a:S.points, m:S.race.mf, w:masteredCount(), mw:S.race.mm, c:S.custard || 0, r:rankInfo(masteredCount()).i });
 function home(greeting){
   screen = 'home';
+  home.ran = true;
+  if (UPD && UPD.want) setTimeout(updateIfIdle, 800);   // a newer version was found during a match: load it now
   SND.loop(false);
   if (location.hash === '#report' && !home.reportShown && S.intro){ home.reportShown = true; try { history.replaceState(null, '', location.pathname); } catch (e) {} gTab = 'insights'; return grownups(); }   // opened from the Sunday report: straight to Insights
   if (!S.intro) return intro(() => { S.intro = true; S.lastVisit = visitSnap(); save(); home(); });
-  if (!S.twist1 && ((!S.points && !masteredCount()) || raceCaps().end)){ S.twist1 = today(); save(); }   // a brand-new player, or the final words: no twist
-  if (!S.twist1 && !home.twistShown){ home.twistShown = true; home.recapDone = true;   // one-off: the Mirror's secret training is the opening story (instead of that day's chapter)
+  if (!S.twist2 && ((!S.points && !masteredCount()) || raceCaps().end)){ S.twist2 = today(); save(); }   // a brand-new player, or the final words: no twist
+  if (!S.twist2 && !home.twistShown && !onGrownupDev()){   // the story is for Aaron: a grown-up's phone never uses it up
+    home.twistShown = true; home.recapDone = true;   // one-off: the Mirror's secret training is the opening story (instead of that day's chapter)
     return mirrorTwist(() => { S.lastVisit = visitSnap(); save(); if (storyDue()) storyTime(() => home()); else home(); }); }
   if (S.lastVisit && S.lastVisit.d !== today() && !home.recapDone){ home.recapDone = true; return chapter(() => { S.lastVisit = visitSnap(); save(); if (storyDue()) storyTime(() => home()); else home(); }); }
   if (!S.lastVisit){ S.lastVisit = visitSnap(); save(); }
@@ -161,12 +164,14 @@ function rabbitNews(finish){
   reel([sl[0], end => { const el = sl[1](); el.append(h('button', { class:'cta', type:'button', onclick:() => { SND.fx('whistle'); end(); } }, 'Let’s get them back 🥕')); return el; }], finish,
     { label:'Breaking news', tag:'BREAKING NEWS', tune:'news', splash:h('div', { class:'chapter', text:'🚨 BREAKING NEWS' }), ticker:'BREAKING NEWS · RABBIT SPOTTED NEAR THE WORD STORE · NEW WORDS FOUND · CARROTS AT RISK · ' });
 }
+/* S.twist2: shown once more after Shaw's test run on 10 Dec (S.twist1 from the first showing is ignored); the lead is set to 30/5 ahead, never added on top */
 /* ---------- the Mirror's secret training: a one-off twist, plus Giles's new 5-days-a-week rule ---------- */
-function mirrorTwist(finish){
+function mirrorTwist(finish0){
   screen = 'chapter';
-  const apply = () => { if (S.twist1) return; const c = raceCaps(), f0 = S.race.mf, m0 = S.race.mm; S.twist1 = today();
+  const finish = () => { apply(); finish0(); };   // Skip on the opening screen still counts as seen
+  const apply = () => { if (S.twist2) return; const c = raceCaps(), f0 = S.race.mf, m0 = S.race.mm; S.twist2 = today();
     S.race.mf = Math.max(S.race.mf, c.A + TWIST_FISH); S.race.mm = Math.max(S.race.mm, Math.min(c.T - 1, c.aM + TWIST_WORDS)); raceFix();
-    S.effort = S.effort || { from:addDays(today(), 1), checked:today(), miss:{}, pen:{} }; S.effort.pen = S.effort.pen || {}; S.effort.pen.twist = [S.race.mf - f0, S.race.mm - m0, DEV_ID];   // two devices showing it before a sync only count it once
+    S.effort = S.effort || { from:addDays(today(), 1), checked:today(), miss:{}, pen:{} }; S.effort.pen = S.effort.pen || {}; S.effort.pen.twist2 = [S.race.mf - f0, S.race.mm - m0, DEV_ID];   // two devices showing it before a sync only count it once
     save(); };
   reel([
     () => { apply(); const fa = S.race.mf - S.points, wa = S.race.mm - masteredCount();
@@ -634,5 +639,33 @@ raceFix();
 })();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}   // ask the device to keep the game's stored files
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(() => {});
+/* a home-screen app often just wakes up where it was left, still running the old copy: on opening or waking, ask GitHub for the current version
+   and, if it is newer, reload (straight away on Home, otherwise as soon as he is back on Home, never mid-match) */
+var UPD = { want:false, at:0, to:'', on:location.protocol === 'https:' };   // var: home() may look at it before this line runs
+function checkUpdate(){
+  if (!UPD.on || !navigator.onLine || Date.now() - UPD.at < 60000) return;
+  UPD.at = Date.now();
+  fetch('sw.js?u=' + Date.now(), { cache:'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+    const m = /cuffin-([0-9a-f]{10})/.exec(t || '');
+    if (!m || m[1] === APPV) return;
+    let tries = {}; try { tries = JSON.parse(localStorage.getItem('cuffin-upd') || '{}'); } catch (e) {}
+    if (tries.v === m[1] && tries.n >= 2 && Date.now() - tries.at < 6e5) return;   // tried twice in the last 10 minutes (slow Wi-Fi keeps serving the stored copy): wait
+    UPD.want = true; UPD.to = m[1];
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(g => g && g.update()).catch(() => {});
+    updateIfIdle();
+  }).catch(() => {});
+}
+const updIdle = () => UPD.want && home.ran && screen === 'home' && !document.querySelector('.celeb,.sheet,.stopov') && !(R && R.queue && R.queue.length);   // really on Home (not the loading or family-code screen)
+function updateIfIdle(){
+  if (!updIdle()) return;
+  saveLocal();
+  setTimeout(() => { if (!updIdle()) return;   // check again: he may have tapped Kick Off meanwhile
+    UPD.want = false; saveLocal();
+    try { const t = JSON.parse(localStorage.getItem('cuffin-upd') || '{}'); const same = t.v === UPD.to && Date.now() - t.at < 6e5; localStorage.setItem('cuffin-upd', JSON.stringify({ v:UPD.to, n:same ? t.n + 1 : 1, at:same ? t.at : Date.now() })); } catch (e) {}   // count only real reloads
+    location.reload(); }, 1500);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+window.addEventListener('pageshow', checkUpdate);
+setTimeout(checkUpdate, 3000);
 
 })();

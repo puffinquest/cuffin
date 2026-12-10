@@ -94,7 +94,7 @@ def existing_player(pg):
       });
       const last = SCHOOL_PACKS[SCHOOL_PACKS.length - 1].d;
       S.rabbitNews = { d:last, on:today(), v:2 }; S.book = { next:[] }; S.settings.sound = true;
-      S.twist1 = today(); S.effort = { from:today(), checked:today(), miss:{} };   // the Mirror twist has its own test
+      S.twist2 = today(); S.effort = { from:today(), checked:today(), miss:{} };   // the Mirror twist has its own test
       localStorage.setItem(KEY, JSON.stringify(S)); return 1; })()""")
     pg.reload(); pg.wait_for_timeout(2500)
     clear_overlays(pg); ev(pg, 'home(); 1'); pg.wait_for_timeout(500)
@@ -285,7 +285,7 @@ def run(browser, url):
 
     print('\n7. The Mirror: secret-training twist and the 5-days-a-week rule')
     before = json.loads(ev(pg, 'JSON.stringify({ A:S.points, mf:S.race.mf, aM:masteredCount(), mm:S.race.mm })'))
-    ev(pg, 'delete S.twist1; home.twistShown = false; home.recapDone = false; S.lastVisit = Object.assign({}, S.lastVisit || visitSnap(), { d:addDays(today(), -1) }); save(); home(); 1')   # a new day: the twist is the opening story
+    ev(pg, 'delete S.twist2; home.twistShown = false; home.recapDone = false; S.lastVisit = Object.assign({}, S.lastVisit || visitSnap(), { d:addDays(today(), -1) }); save(); home(); 1')   # a new day: the twist is the opening story
     seen = False
     for _ in range(20):
         pg.wait_for_timeout(500)
@@ -294,7 +294,7 @@ def run(browser, url):
     check('the secret-training news shows once', ev(pg, 'screen') == 'chapter' and seen, ev(pg, 'screen'))
     if pg.locator('.ball').count(): pg.locator('.ball').dispatch_event('click'); pg.wait_for_timeout(800)
     check('the twist replaces that day\'s chapter as the opening story', 'MATCH REPORT' not in pg.locator('body').inner_text().upper() and ev(pg, 'home.recapDone') is True)
-    tw = json.loads(ev(pg, 'JSON.stringify({ A:S.points, mf:S.race.mf, aM:masteredCount(), mm:S.race.mm, t:!!S.twist1 })'))
+    tw = json.loads(ev(pg, 'JSON.stringify({ A:S.points, mf:S.race.mf, aM:masteredCount(), mm:S.race.mm, t:!!S.twist2 })'))
     check('after the twist the Mirror is 30+ fish ahead', tw['t'] and tw['mf'] - tw['A'] >= 30, tw)
     check('after the twist the Mirror is ahead on words', tw['mm'] > tw['aM'], tw)
     pg.reload(); pg.wait_for_timeout(2500); clear_overlays(pg); ev(pg, 'home(); 1'); pg.wait_for_timeout(600)
@@ -349,9 +349,29 @@ def run(browser, url):
     check('two devices charging the same missed days before a sync: counted once', dd['one'] == 30 and dd['merged'] == 30 and dd['mergedw'] == dd['onew'], dd)
     check('the same device\'s charge seen twice is not taken back', dd['same'] >= 30, dd)
     check("a clock going backwards doesn't charge days twice", dd['back'] is None and dd['mfAfter'] == 0, dd)
-    nw = ev(pg, r"""(() => { const keep = JSON.stringify(S); S.effort = { from:today(), checked:today(), miss:{} }; S.rabbitNews = Object.assign({}, S.rabbitNews || {}, { on:today() }); home(); document.querySelectorAll('.celeb,.stopov,.sheet,.scrim').forEach(e => e.remove()); S.points = 0; S.prog = {}; delete S.twist1; home.twistShown = false; home(); const out = screen !== 'chapter' && !!S.twist1 ? true : screen + ' ' + S.twist1; S = JSON.parse(keep); home(); return out; })()""")
+    nw = ev(pg, r"""(() => { const keep = JSON.stringify(S); S.effort = { from:today(), checked:today(), miss:{} }; S.rabbitNews = Object.assign({}, S.rabbitNews || {}, { on:today() }); home(); document.querySelectorAll('.celeb,.stopov,.sheet,.scrim').forEach(e => e.remove()); S.points = 0; S.prog = {}; delete S.twist2; home.twistShown = false; home(); const out = screen !== 'chapter' && !!S.twist2 ? true : screen + ' ' + S.twist2; S = JSON.parse(keep); home(); return out; })()""")
     check('a brand-new player never sees the secret-training twist', nw is True, nw)
     clear_overlays(pg); ev(pg, 'home(); 1')
+
+    sk = ev(pg, r"""(() => { const keep = { t:S.twist2, mf:S.race.mf, mm:S.race.mm }; delete S.twist2; let done = false; mirrorTwist(() => { done = true; }); const b = document.querySelector('.bcast .skip'); if (b) b.click(); const out = { done, t:!!S.twist2 }; S.twist2 = keep.t; S.race.mf = keep.mf; S.race.mm = keep.mm; return JSON.stringify(out); })()""")
+    check('skipping the story on its first screen still counts it as seen', json.loads(sk) == {'done':True, 't':True}, sk)
+    clear_overlays(pg); ev(pg, 'R = null; home.recapDone = true; home(); 1'); pg.wait_for_timeout(500)
+
+    print('\n7b. A newer version is loaded on Home, never mid-match')
+    ev(pg, r"""(() => { window.__mark = 1; localStorage.removeItem('cuffin-upd'); const f0 = window.fetch; window.fetch = (u, o) => /sw\.js/.test(String(u)) ? Promise.resolve(new Response("const VER = 'cuffin-0123456789';")) : f0(u, o); return 1; })()""")
+    pg.locator('button.kick:visible').first.click(); pg.wait_for_timeout(1500)
+    ev(pg, 'UPD.on = true; UPD.at = 0; checkUpdate(); 1'); pg.wait_for_timeout(3500)
+    check('no reload in the middle of a match', ev(pg, 'window.__mark') == 1 and ev(pg, 'UPD.want') is True, ev(pg, 'screen'))
+    ev(pg, 'quitMatch ? quitMatch() : 0; 1'); pg.wait_for_timeout(500); clear_overlays(pg)
+    try:
+        with pg.expect_navigation(timeout=8000):
+            ev(pg, 'R = null; home(); 1')
+        reloaded = True
+    except Exception as e:
+        reloaded = False
+    pg.wait_for_timeout(2500)
+    check('back on Home the newer version is loaded', reloaded, ev(pg, 'screen'))
+    clear_overlays(pg); ev(pg, 'home.recapDone = true; home(); 1'); pg.wait_for_timeout(500)
 
     print('\n8. Rabbit news for a new spelling list')
     ev(pg, "S.rabbitNews = { d:'2000-01-01', on:'2000-01-01', v:2 }; save(); home.rabbitShown = false; 1")

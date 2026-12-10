@@ -7,6 +7,7 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.hostname.endsWith('googleapis.com') && url.pathname.includes('/google.firestore')) return;   // live sync traffic
+  if (url.origin === location.origin && url.pathname.endsWith('sw.js')) return;   // the game's version check: always straight from GitHub, never stored
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html')){
     // ask GitHub for the newest page, but if the network is slow or broken (e.g. unpaid plane Wi-Fi) use the stored page after 4 seconds
     const net = fetch(req, { cache:'no-cache' }).then(r => { if (r.ok){ const c = r.clone(); caches.open(VER).then(x => x.put('index.html', c)); } return r; });

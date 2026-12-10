@@ -90,7 +90,7 @@ function mergeStates(a, b, base){
   { const P = {}; for (const src of [r.playSec || {}, a.playSec || {}]) for (const [d, devs] of Object.entries(src)) { P[d] = P[d] || {}; for (const [k, v] of Object.entries(devs || {})) P[d][k] = Math.max(P[d][k] || 0, v || 0); } o.playSec = P; }   // each device's own minutes, kept
   if (a.effort || r.effort){ const ea = a.effort || r.effort, er = r.effort || ea, miss = Object.assign({}, er.miss || {}); for (const [w, n] of Object.entries(ea.miss || {})) miss[w] = Math.max(miss[w] || 0, n); o.effort = { from:ea.from < er.from ? ea.from : er.from, checked:ea.checked > er.checked ? ea.checked : er.checked, miss, pen:Object.assign({}, er.pen || {}, ea.pen || {}) }; }
   o.comeback = (a.comeback || '') > (r.comeback || '') ? a.comeback : r.comeback; o.comebackUsed = (a.comebackUsed || '') > (r.comebackUsed || '') ? a.comebackUsed : r.comebackUsed;
-  o.twist1 = a.twist1 || r.twist1;
+  o.twist2 = a.twist2 || r.twist2;
     o.rabbitLocks = Math.max(a.rabbitLocks || 0, r.rabbitLocks || 0); if (r.rabbitLock && (!a.rabbitLock || r.rabbitLock.d > a.rabbitLock.d)) o.rabbitLock = r.rabbitLock; o.rtrophy = Object.assign({}, r.rtrophy || {}, a.rtrophy || {});
     o.carrots = base && base.carrots != null ? add(a.carrots, r.carrots, base.carrots) : Math.max(a.carrots || 0, r.carrots || 0);
   o.stats = o.stats || {};
@@ -410,7 +410,7 @@ function checkEffort(){   // once a day: count finished days since the last chec
   }
   e.checked = t;
   for (const w of Object.keys(e.miss)) if (w < addDays(weekOf(t), -35)) delete e.miss[w];
-  for (const d of Object.keys(e.pen || {})) if (d !== 'twist' && d < addDays(t, -35)) delete e.pen[d];
+  for (const d of Object.keys(e.pen || {})) if (!/^twist/.test(d) && d < addDays(t, -35)) delete e.pen[d];
   if (S.playSec) for (const d of Object.keys(S.playSec)) if (d < addDays(t, -35)) delete S.playSec[d];
   if (missed) S.comeback = t;   // first full match back: double fish
   return missed ? { missed, paid, fish, words } : null;
