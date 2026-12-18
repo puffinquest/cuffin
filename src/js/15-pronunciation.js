@@ -313,6 +313,10 @@ const PRON = {
   bounded:[['bandit', 'BANDIT', 'A bandit? Robber. Wrong.'], ['bouncy castle', 'BOUNCY-castle', 'A bouncy castle? Boing. Wrong.']],
   toiling:[['tumbling', 'TUMBLING', 'Tumbling? Roly-poly. Wrong.'], ['teabag', 'TEABAG', 'A teabag? Brew. Wrong.']],
   idiom:[['igloo', 'IGLOO', 'An igloo? Brrr. Wrong.'], ['ice cream', 'ICE-cream', 'Ice cream? Yum. Wrong.']],
+  obedient:[['oboe dentist', 'OBOE-DENTIST', 'A dentist who plays the oboe? Toot. Wrong.'], ['oh bee, dent', 'OH-BEE-DENT', 'A dented bee? Poor bee. Wrong.']],
+  inquisitive:[['ink kiss it, Steve', 'INK-KISS-IT-STEVE', 'Kissing ink? Messy, Steve. Wrong.'], ['in quiz a sieve', 'IN-QUIZ-A-SIEVE', 'A quiz in a sieve? The answers fall out. Wrong.']],
+  lethargic:[['lettuce garlic', 'LETTUCE-GARLIC', 'Lettuce and garlic? Smelly salad. Wrong.'], ['leather jacket', 'LEATHER-JACKET', 'A leather jacket? Very cool. Wrong.']],
+  gloomy:[['glue me', 'GLUE-ME', 'Glue me? Sticky. Wrong.'], ['glow mummy', 'GLOW-MUMMY', 'A glowing mummy? Spooky. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){

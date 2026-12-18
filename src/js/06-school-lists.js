@@ -77,4 +77,9 @@ const SCHOOL_PACKS = [
     ['bounded', 'Moved forward with big, springy jumps.', 'The puppy bounded across the field to greet us.'],
     ['toiling', 'Working very hard for a long time.', 'The farmers were toiling in the fields from dawn till dusk.'],
     ['idiom', 'A saying whose meaning is different from its words, like "raining cats and dogs".', '"Over the moon" is an idiom that means very happy.']] },
+  { d:'2026-12-18', rows:[
+    ['obedient', 'Doing what you are told.', 'The obedient dog sat as soon as it was asked.'],
+    ['inquisitive', 'Curious and keen to find things out, always asking questions.', 'The inquisitive girl wanted to know what was behind the locked door.'],
+    ['lethargic', 'Very tired, slow and without energy.', 'After the long journey he felt lethargic and lay on the sofa.'],
+    ['gloomy', 'Dark and dull, or sad and without hope.', 'It was a gloomy, rainy day, and everyone felt a bit gloomy too.']] },
 ];

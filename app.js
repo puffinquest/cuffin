@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const APPV = "e5bc4a44f8";
+const APPV = "487f5b183a";
 /* ---------- tiny DOM helpers ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 function h(tag, props, ...kids){
@@ -619,6 +619,11 @@ const SCHOOL_PACKS = [
     ['bounded', 'Moved forward with big, springy jumps.', 'The puppy bounded across the field to greet us.'],
     ['toiling', 'Working very hard for a long time.', 'The farmers were toiling in the fields from dawn till dusk.'],
     ['idiom', 'A saying whose meaning is different from its words, like "raining cats and dogs".', '"Over the moon" is an idiom that means very happy.']] },
+  { d:'2026-12-18', rows:[
+    ['obedient', 'Doing what you are told.', 'The obedient dog sat as soon as it was asked.'],
+    ['inquisitive', 'Curious and keen to find things out, always asking questions.', 'The inquisitive girl wanted to know what was behind the locked door.'],
+    ['lethargic', 'Very tired, slow and without energy.', 'After the long journey he felt lethargic and lay on the sofa.'],
+    ['gloomy', 'Dark and dull, or sad and without hope.', 'It was a gloomy, rainy day, and everyone felt a bit gloomy too.']] },
 ];
 /* the Rabbit's words: every word from the school lists. They are their own challenge (Stop the Rabbit), separate from the words for Leader */
 const RABBIT_KEYS = new Set(SCHOOL_PACKS.flatMap(pk => pk.rows.map(r => norm(r[0]))));
@@ -3178,6 +3183,11 @@ STORIES.push({ t:'The Clifftop Picnic', w:['scrambled','clambered','sauntered','
   'It was a sunny day, so Giles planned a picnic on the clifftop. Cuffin had spent all morning toiling in the kitchen, making fish sandwiches. The Mirror pottered about, polishing his beak and doing nothing useful at all.',
   'At noon, everyone set off. Cuffin sauntered along the path, enjoying the view. The Mirror clambered over a rock to look taller and got stuck. A timid little puffin helped him down, very politely.',
   'Then a dog bounded up the hill and everyone scrambled out of the way. When they came back, the sandwiches had gone. The Mirror was bewildered. Cuffin was not. "Dogs like fish sandwiches," he said. The dog looked ecstatic.'] });
+STORIES.push({ t:'The Gloomy Afternoon', w:['obedient','inquisitive','lethargic','gloomy'], p:[
+  'It was a gloomy, grey afternoon and the rain would not stop. The Mirror lay on the sofa feeling lethargic. "Too tired to do anything," he yawned, "except win."',
+  'Cuffin was far too inquisitive to sit still. "What is behind the old shed door?" he asked. Giles said nobody had opened it for years. Cuffin asked lots more questions.',
+  'Giles had a dog called Biscuit, who was very obedient. "Fetch the key, Biscuit," said Giles, and Biscuit fetched it straight away. Behind the door was a box of old books full of words. Nobody felt gloomy after that.'] });
+STORY_Q['The Gloomy Afternoon'] = [['How did the Mirror feel on the sofa?', 'Lethargic', 'Ecstatic', 'Inquisitive', 'Timid'], ['Why couldn\u2019t Cuffin sit still?', 'He was too inquisitive', 'He was hungry', 'He was cold', 'He was late'], ['What did Biscuit fetch?', 'The key', 'A ball', 'A fish', 'A book'], ['What was behind the door?', 'Old books full of words', 'A sleeping rabbit', 'Custard pies', 'Nothing at all']];
 STORY_Q['The Clifftop Picnic'] = [['What did Cuffin make for the picnic?', 'Fish sandwiches', 'Custard pies', 'Carrot cake', 'Seaweed soup'], ['What happened when the Mirror climbed the rock?', 'He got stuck', 'He fell asleep', 'He found treasure', 'He flew away'], ['Who helped the Mirror down?', 'A timid little puffin', 'Giles', 'The dog', 'Cuffin'], ['Who ate the sandwiches?', 'A dog', 'The Mirror', 'A seagull', 'The Rabbit']];
 /* ---------- "How do you say it?": the right way (the phone's own British voice) against silly wrong ways ----------
    Each wrong version: [what the voice says, how it is written on screen, Cuffin's joke]. Words not listed get wrong versions made automatically. */
@@ -3494,6 +3504,10 @@ const PRON = {
   bounded:[['bandit', 'BANDIT', 'A bandit? Robber. Wrong.'], ['bouncy castle', 'BOUNCY-castle', 'A bouncy castle? Boing. Wrong.']],
   toiling:[['tumbling', 'TUMBLING', 'Tumbling? Roly-poly. Wrong.'], ['teabag', 'TEABAG', 'A teabag? Brew. Wrong.']],
   idiom:[['igloo', 'IGLOO', 'An igloo? Brrr. Wrong.'], ['ice cream', 'ICE-cream', 'Ice cream? Yum. Wrong.']],
+  obedient:[['oboe dentist', 'OBOE-DENTIST', 'A dentist who plays the oboe? Toot. Wrong.'], ['oh bee, dent', 'OH-BEE-DENT', 'A dented bee? Poor bee. Wrong.']],
+  inquisitive:[['ink kiss it, Steve', 'INK-KISS-IT-STEVE', 'Kissing ink? Messy, Steve. Wrong.'], ['in quiz a sieve', 'IN-QUIZ-A-SIEVE', 'A quiz in a sieve? The answers fall out. Wrong.']],
+  lethargic:[['lettuce garlic', 'LETTUCE-GARLIC', 'Lettuce and garlic? Smelly salad. Wrong.'], ['leather jacket', 'LEATHER-JACKET', 'A leather jacket? Very cool. Wrong.']],
+  gloomy:[['glue me', 'GLUE-ME', 'Glue me? Sticky. Wrong.'], ['glow mummy', 'GLOW-MUMMY', 'A glowing mummy? Spooky. Wrong.']],
 };
 /* automatic wrong versions for any other word: sound out the silent letters, or make a vowel say its name */
 function autoWrong(w){
